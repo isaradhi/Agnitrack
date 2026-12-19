@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgniTrack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Plan: signage-inspired utilitarian tool. Petrol accent for brand and actions; red/amber/green only mean status.
+   Barlow Condensed for numbers and headings (Indian safety signage feel), Barlow for text, Plex Mono for asset tags.
+   Layout: left rail on desktop, bottom bar on phones. */
+:root{--bg:#F2F5F6;--surface:#FFFFFF;--sunk:#E9EFF1;--ink:#12232A;--muted:#566870;--line:#D5DEE2;--accent:#0D5C66;--accent-ink:#FFFFFF;--accent-soft:#D8ECEF;
+--ok:#1B7A44;--ok-soft:#DBF0E2;--warn:#8F5600;--warn-soft:#FAEBC8;--bad:#B3261E;--bad-soft:#F8DCD9;--info:#2A5DA8;--info-soft:#DCE8F7;--na:#5E6F77;--na-soft:#E3E9EC;
+--shadow:0 1px 2px rgba(10,30,36,.06),0 6px 18px rgba(10,30,36,.06);--f-body:'Barlow',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--f-disp:'Barlow Condensed','Arial Narrow',sans-serif;--f-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0C1519;--surface:#131F24;--sunk:#0F1A1E;--ink:#E5EEF0;--muted:#97A9B0;--line:#243439;--accent:#56BCC8;--accent-ink:#04181B;--accent-soft:#16353A;--ok:#52C583;--ok-soft:#12301F;--warn:#F0B452;--warn-soft:#38290F;--bad:#FF8F85;--bad-soft:#3D1A18;--info:#8DB5F0;--info-soft:#172A44;--na:#9DB0B8;--na-soft:#1D2D33;--shadow:0 1px 2px rgba(0,0,0,.4);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0C1519;--surface:#131F24;--sunk:#0F1A1E;--ink:#E5EEF0;--muted:#97A9B0;--line:#243439;--accent:#56BCC8;--accent-ink:#04181B;--accent-soft:#16353A;--ok:#52C583;--ok-soft:#12301F;--warn:#F0B452;--warn-soft:#38290F;--bad:#FF8F85;--bad-soft:#3D1A18;--info:#8DB5F0;--info-soft:#172A44;--na:#9DB0B8;--na-soft:#1D2D33;--shadow:0 1px 2px rgba(0,0,0,.4);color-scheme:dark}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.45 var(--f-body);-webkit-font-smoothing:antialiased}
+body.noscroll{overflow:hidden}
+h1,h2,h3{margin:0;font-family:var(--f-disp);font-weight:700;letter-spacing:.01em;text-wrap:balance}
+h1{font-size:30px;line-height:1.1}h2{font-size:21px}h3{font-size:17px}
+p{margin:0}button{font:inherit;color:inherit}
+.ico{flex:none}
+.mono{font-family:var(--f-mono);font-size:.92em;letter-spacing:-.01em}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}.small{font-size:13px}.right{text-align:right}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+</style>
+<style>
+/* shell */
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;background:var(--surface);border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:18px}
+.brand{display:flex;gap:10px;align-items:center;padding:0 6px}
+.brand b{font:700 21px/1 var(--f-disp);letter-spacing:.02em;display:block}
+.brand small{color:var(--muted);font-size:12px}
+.logo{width:34px;height:34px;border-radius:9px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;flex:none}
+.side nav{display:flex;flex-direction:column;gap:2px}
+.nv{display:flex;align-items:center;gap:11px;border:0;background:none;padding:10px 10px;border-radius:8px;cursor:pointer;font-weight:500;color:var(--muted);text-align:left}
+.nv:hover{background:var(--sunk);color:var(--ink)}
+.nv.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.sidefoot{margin-top:auto;font-size:12px;color:var(--muted);padding:0 6px}
+.col{min-width:0;display:flex;flex-direction:column}
+.top{display:flex;gap:10px;align-items:center;padding:12px 24px;border-bottom:1px solid var(--line);background:var(--surface);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+.top .mbrand{display:none;align-items:center;gap:8px;font:700 19px var(--f-disp);margin-right:auto}
+.top label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.top select{max-width:210px}
+.page{padding:22px 24px 40px;max-width:1240px;width:100%}
+.bnav{display:none}
+.banner{margin:12px 24px 0;padding:10px 14px;border-radius:8px;background:var(--warn-soft);color:var(--warn);font-size:14px}
+@media (max-width:860px){
+ .app{display:block}.side{display:none}
+ .top{padding:10px 14px}.top .mbrand{display:flex}
+ .page{padding:16px 14px 96px}.banner{margin:10px 14px 0}
+ .bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);z-index:6;padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+ .bnav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;font-size:11.5px;color:var(--muted);cursor:pointer;font-weight:500}
+ .bnav button.on{color:var(--accent);font-weight:600}
+ h1{font-size:26px}
+ .top .mbrand{width:100%}.top label{flex:1 1 130px;font-size:0}.top select{max-width:none;width:100%;font-size:14px}
+}
+/* page header */
+.ph{display:flex;gap:12px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin-bottom:18px}
+.ph p{color:var(--muted);margin-top:4px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.crumb{font-size:13px;color:var(--muted);margin-bottom:6px;display:flex;gap:6px;align-items:center}
+.crumb button{border:0;background:none;padding:0;color:var(--accent);cursor:pointer;font-weight:500}
+/* controls */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:9px 14px;border-radius:8px;font-weight:600;font-size:14px;cursor:pointer;min-height:38px;line-height:1.1}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.08);color:var(--accent-ink)}
+.btn.ghost{background:none}
+.btn.danger{color:var(--bad);border-color:var(--bad-soft)}
+.btn.danger:hover{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.btn.sm{padding:6px 10px;min-height:30px;font-size:13px}
+.btn.big{padding:14px 18px;font-size:16px;min-height:50px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:38px;width:100%;min-width:0}
+input[type=checkbox]{width:auto;min-height:0}
+textarea{resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent)}
+/* surfaces */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:var(--shadow)}
+.card>h3,.card .ch{margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g21{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+@media (max-width:1000px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.g21{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:620px){.g2,.g3{grid-template-columns:minmax(0,1fr)}}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:16px}
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:560px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;border-left-width:5px;cursor:default}
+.kpi b{display:block;font:700 34px/1 var(--f-disp);font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:var(--muted)}
+.kpi.ok{border-left-color:var(--ok)}.kpi.bad{border-left-color:var(--bad)}.kpi.warn{border-left-color:var(--warn)}.kpi.info{border-left-color:var(--info)}.kpi.acc{border-left-color:var(--accent)}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:99px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}.pill.warn{background:var(--warn-soft);color:var(--warn)}.pill.bad{background:var(--bad-soft);color:var(--bad)}.pill.info{background:var(--info-soft);color:var(--info)}.pill.na{background:var(--na-soft);color:var(--na)}
+.sev{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:2px 7px;border-radius:5px}
+.sev.crit{background:var(--bad);color:#fff}.sev.major{background:var(--warn-soft);color:var(--warn)}.sev.minor{background:var(--na-soft);color:var(--na)}
+.cls{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:5px;font:700 12px var(--f-mono);background:var(--sunk);color:var(--ink);border:1px solid var(--line)}
+.cls.cA{background:#E6F0FF;color:#1f4f9a;border-color:#bcd2f3}.cls.cB{background:#FDE9E7;color:#a3261c;border-color:#f3c3be}.cls.cC{background:#E5F5EC;color:#1b6c3e;border-color:#b9e0c9}.cls.cD{background:#FFF1D6;color:#8a5a00;border-color:#efd7a3}.cls.cE{background:#EDE9FB;color:#5334a8;border-color:#d1c7f2}.cls.cF{background:#E1F4F4;color:#0d6b6b;border-color:#b3dfdf}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:5px 12px;font-size:13px;font-weight:500;cursor:pointer;color:var(--muted)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.chip b{font-variant-numeric:tabular-nums;margin-left:4px;opacity:.85}
+/* tables */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--sunk)}
+td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tbody tr.go{cursor:pointer}tbody tr.go:hover td{background:var(--accent-soft)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tfoot td{font-weight:700;background:var(--sunk)}
+.stack{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--sunk)}
+.stack i{display:block;height:100%}
+.legend{display:flex;gap:6px 14px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:6px;vertical-align:-1px}
+.bars{display:flex;flex-direction:column;gap:7px}
+.bar{display:grid;grid-template-columns:110px 1fr 34px;gap:8px;align-items:center;font-size:13.5px}
+.bar div{height:10px;border-radius:5px;background:var(--sunk);overflow:hidden}.bar i{display:block;height:100%;background:var(--bad);border-radius:5px}
+.bar span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.months{display:flex;gap:10px;align-items:flex-end;height:110px}
+.months div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%;font-size:12px;color:var(--muted)}
+.months i{display:block;width:100%;background:var(--accent);border-radius:5px 5px 0 0;min-height:2px}
+.tabs{display:flex;gap:4px;background:var(--sunk);border-radius:8px;padding:3px}
+.tabs button{border:0;background:none;padding:5px 11px;border-radius:6px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
+.tabs button.on{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.empty{padding:34px 18px;text-align:center;color:var(--muted)}
+.empty h3{color:var(--ink);margin-bottom:6px}
+.empty .actions{justify-content:center;margin-top:14px}
+dl.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px 18px;margin:0}
+dl.facts dt{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+dl.facts dd{margin:2px 0 0;font-weight:500}
+.flags{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.flags li{display:flex;gap:10px;align-items:center}
+/* client cards */
+.cc{display:flex;flex-direction:column;gap:10px;cursor:pointer;text-align:left}
+.cc:hover{border-color:var(--accent)}
+.cc .top2{display:flex;gap:12px;align-items:center}
+.av{width:44px;height:44px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font:700 20px var(--f-disp);flex:none;overflow:hidden}
+.av img{width:100%;height:100%;object-fit:contain;background:#fff}
+.ind{font-size:12px;font-weight:600;color:var(--muted)}
+/* modal, toast */
+.ovl{position:fixed;inset:0;background:rgba(6,18,22,.55);z-index:20;display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow-y:auto}
+.dlg{background:var(--surface);border-radius:14px;width:100%;max-width:520px;box-shadow:0 20px 60px rgba(0,0,0,.35);border:1px solid var(--line)}
+.dlg.wide{max-width:760px}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+.dbody{padding:16px 18px}
+.df{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line);background:var(--sunk);border-radius:0 0 14px 14px}
+.x{border:0;background:none;font-size:26px;line-height:1;cursor:pointer;color:var(--muted);padding:0 4px}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}.field.span2,.chk.span2{grid-column:1/-1}
+.field label{font-size:13px;font-weight:600}.field small{color:var(--muted);font-size:12px}
+.chk{display:flex;gap:8px;align-items:center;font-weight:500}
+@media (max-width:560px){.fgrid{grid-template-columns:minmax(0,1fr)}}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:9px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:40;max-width:90vw}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.bad{background:var(--bad);color:#fff}
+@media (max-width:860px){#toast{bottom:84px}}
+/* inspection */
+.cl{display:flex;flex-direction:column;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.ci{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line)}
+.ci:last-child{border-bottom:0}
+.ci b{display:block;font-weight:600}.ci small{color:var(--muted)}
+.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;flex:none}
+.seg button{border:0;background:var(--surface);padding:9px 14px;min-width:54px;font-weight:600;font-size:14px;cursor:pointer;color:var(--muted);border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.ok.on{background:var(--ok);color:#fff}.seg button.fail.on{background:var(--bad);color:#fff}.seg button.na.on{background:var(--na);color:#fff}
+.ci.failed{background:var(--bad-soft)}
+@media (max-width:560px){.ci{flex-direction:column;align-items:stretch}.seg button{flex:1}}
+.photo{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.photo img{width:120px;height:120px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.sticky-save{position:sticky;bottom:0;background:var(--bg);padding:12px 0;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:16px}
+@media (max-width:860px){.sticky-save{bottom:62px}}
+.route{display:flex;flex-direction:column;gap:8px}
+.ri{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;text-align:left;width:100%}
+.ri:hover{border-color:var(--accent)}
+.ri .tag{font:500 14px var(--f-mono)}
+.fl{font:600 12px var(--f-body);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:14px 0 6px}
+/* map */
+.mapbox{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--sunk);user-select:none}
+.mapbox.grid{aspect-ratio:16/10;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:5% 5%;background-color:var(--surface)}
+.mapbox img{display:block;width:100%;height:auto}
+.mapbox.placing{cursor:crosshair;outline:3px dashed var(--accent);outline-offset:-3px}
+.pin{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;border:2px solid #fff;color:#fff;font:700 11px var(--f-mono);display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.45);padding:0}
+.pin.ok{background:var(--ok)}.pin.soon{background:#C98200}.pin.overdue,.pin.faulty,.pin.missing{background:var(--bad)}.pin.refilling{background:var(--info)}.pin.spare{background:var(--na)}
+.pin.sel{outline:3px solid var(--accent);outline-offset:2px;z-index:2}
+/* report */
+.paper{background:#fff;color:#14232a;border:1px solid var(--line);border-radius:10px;padding:28px;max-width:900px;color-scheme:light}
+.rp h1{font-size:28px;color:#0D5C66}.rp h2{font-size:18px;margin:22px 0 8px;border-bottom:2px solid #0D5C66;padding-bottom:4px;color:#0D5C66}
+.rp table{font-size:12.5px}.rp th{background:#EAF0F2;color:#4a5a61}.rp td,.rp th{border-bottom:1px solid #d5dee2;padding:6px 8px}
+.rp .meta{display:grid;grid-template-columns:repeat(2,1fr);gap:4px 24px;font-size:14px}
+.rp .sums{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
+.rp .sums div{border:1px solid #d5dee2;border-radius:8px;padding:8px 10px}.rp .sums b{display:block;font:700 26px/1 'Barlow Condensed','Arial Narrow',sans-serif}.rp .sums span{font-size:12px;color:#566870}
+.rp .sg{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:46px}.rp .sg div{border-top:1px solid #14232a;padding-top:4px;font-size:12.5px}
+.rp .s{font-size:11px;font-weight:700;text-transform:uppercase;padding:1px 6px;border-radius:4px}.rp .s.crit{background:#B3261E;color:#fff}.rp .s.major{background:#FAEBC8;color:#8F5600}.rp .s.minor{background:#E3E9EC;color:#5E6F77}
+.rp ul{margin:6px 0 0 18px;padding:0}.rp li{margin:3px 0}
+.rp textarea{width:100%;min-height:80px;background:#fff;color:#14232a;border-color:#c5d0d5}
+.lbl{max-width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+details.how{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--surface)}
+details.how summary{cursor:pointer;font-weight:600}
+details.how p,details.how li{margin-top:6px;font-size:14px}
+.login{min-height:100vh;display:grid;place-items:center;padding:16px}.login form{width:100%;max-width:380px;display:flex;flex-direction:column;gap:12px}
+.signout{margin-top:8px}
+@media print{body{background:#fff}.side,.top,.bnav,.banner,#toast,.ph,.card,details.how,#modal-root{display:none!important}.app{display:block}.page{padding:0;max-width:none}.paper{border:0;padding:0;max-width:none;box-shadow:none}.rp h2{break-after:avoid}.rp tr{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal-root"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="file-any" hidden>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.1/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+'use strict';
+/* ================= utilities ================= */
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ymd(new Date());
+function parseD(s){if(!s)return null;const p=String(s).split('-').map(Number);return new Date(p[0],(p[1]||1)-1,p[2]||1);}
+function addDays(s,n){const d=parseD(s);d.setDate(d.getDate()+n);return ymd(d);}
+function addYears(s,n){const d=parseD(s);d.setFullYear(d.getFullYear()+n);return ymd(d);}
+function diffDays(a,b){return Math.round((parseD(a)-parseD(b))/864e5);}
+function fmt(s){const d=parseD(s);return d?pad(d.getDate())+' '+MON[d.getMonth()]+' '+d.getFullYear():'—';}
+function fmtDT(iso){const d=new Date(iso);return fmt(ymd(d))+', '+pad(d.getHours())+':'+pad(d.getMinutes());}
+function inDays(s){const n=diffDays(s,today());if(n===0)return 'today';return n>0?'in '+n+' day'+(n===1?'':'s'):(-n)+' day'+(n===-1?'':'s')+' ago';}
+const uid=p=>p+Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-4);
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+
+/* ================= domain tables ================= */
+// Fire classes follow IS 15683 / IS 2190 naming: A solids, B liquids, C gases, D metals, E electrical, F cooking oils (K in the US).
+const CLASSNAME={A:'Class A: wood, paper, cloth',B:'Class B: flammable liquids',C:'Class C: gases',D:'Class D: metals',E:'Class E: live electrical',F:'Class F (K): cooking oils'};
+const AGENTS={
+ abc:{name:'ABC dry powder',cls:['A','B','C','E'],hydro:'std',powder:true,gauge:true,caps:['4 kg','6 kg','9 kg']},
+ bc:{name:'BC dry powder',cls:['B','C','E'],hydro:'std',powder:true,gauge:true,caps:['4 kg','6 kg']},
+ co2:{name:'Carbon dioxide (CO₂)',cls:['B','E'],hydro:'long',powder:false,gauge:false,caps:['2 kg','4.5 kg','6.5 kg']},
+ water:{name:'Water (stored pressure)',cls:['A'],hydro:'std',powder:false,gauge:true,caps:['9 L']},
+ foam:{name:'Mechanical foam (AFFF)',cls:['A','B'],hydro:'std',powder:false,gauge:true,caps:['9 L']},
+ clean:{name:'Clean agent',cls:['A','B','C','E'],hydro:'long',powder:false,gauge:true,caps:['2 kg','4 kg']},
+ mist:{name:'Water mist',cls:['A','E'],hydro:'std',powder:false,gauge:true,caps:['6 L']},
+ wet:{name:'Wet chemical',cls:['A','F'],hydro:'std',powder:false,gauge:true,caps:['6 L']},
+ dpow:{name:'Class D powder',cls:['D'],hydro:'std',powder:true,gauge:true,caps:['9 kg']}
+};
+const RISKS={
+ general:{name:'General / office',need:'A'},
+ wood:{name:'Wood, paper, storage',need:'A'},
+ elec:{name:'Electrical / panel room',need:'E'},
+ server:{name:'Server / data room',need:'E'},
+ chem:{name:'Chemical / flammable liquid',need:'B'},
+ oil:{name:'Oil / fuel',need:'B'},
+ gas:{name:'Gas',need:'C'},
+ kitchen:{name:'Kitchen / cooking oil',need:'F'},
+ metal:{name:'Combustible metal',need:'D'}
+};
+const STATUSES=['Active','Spare','Faulty','Under Refilling','Missing'];
+const INDUSTRIES=['Mall / Retail','Pharma / Life sciences','IT / Software','Facility management','Hospital','Hotel','Manufacturing','Education','Other'];
+const FREQS=[[7,'Weekly'],[14,'Every 2 weeks'],[30,'Monthly'],[90,'Quarterly']];
+const AMC_FREQS=['Monthly','Quarterly','Half-yearly','Yearly'];
+const STATES=['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Goa','Gujarat','Haryana','Himachal Pradesh','Jharkhand','Karnataka','Kerala','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal','Delhi','Jammu and Kashmir','Ladakh','Chandigarh','Puducherry','Other'];
+const CHECKS=[
+ {k:'access',t:'Access is clear',d:'Nothing blocks the extinguisher and its signage is visible.'},
+ {k:'mount',t:'Mounted correctly',d:'On hook or bracket with the top not above 1.0 m. Heavier units stand on the floor.'},
+ {k:'seal',t:'Safety pin and seal intact',d:'Pin in place and tamper seal unbroken.'},
+ {k:'handle',t:'Handle and lever',d:'No bend, crack or sticking.'},
+ {k:'gauge',t:'Gauge needle in the green',d:'If it is not in the green, send the unit for service.'},
+ {k:'weight',t:'Weight feels right',d:'Lift it off the hook. If it feels wrong, record it and put a spare in its place.'},
+ {k:'body',t:'No damage, rust or dirt',d:'Check the body, base and neck.'},
+ {k:'powder',t:'Powder is loose',d:'Turn the unit upside down and check that the powder has not caked.'},
+ {k:'hose',t:'Hose and nozzle clear',d:'No cracks and no blockage.'},
+ {k:'label',t:'Label is legible',d:'If it is missing, record it and tell the supervisor.'},
+ {k:'bis',t:'BIS (ISI) mark visible',d:'Mark and batch details are readable on the body.'},
+ {k:'amc',t:'Annual maintenance valid',d:'Service tag or card shows the current year.'},
+ {k:'card',t:'Inspection card updated and signed',d:'Tick once the tag on the unit is signed.'}
+];
+const CRIT=new Set(['seal','gauge','weight','body','hose']);
+const HEALTH={ok:['In order','ok'],soon:['Due soon','warn'],overdue:['Overdue','bad'],faulty:['Faulty','bad'],missing:['Missing','bad'],refilling:['Refilling','info'],spare:['Spare','na']};
+const HCOLOR={ok:'var(--ok)',soon:'#C98200',overdue:'var(--bad)',faulty:'#7A1B16',missing:'#4B0F0C',refilling:'var(--info)',spare:'var(--na)'};
+const SEVRANK={crit:3,major:2,minor:1};
+
+/* ================= store ================= */
+const KEY='agnitrack.v1';
+const CFG=window.AGNI_CONFIG||{};
+const CLOUD=!!(CFG.supabaseUrl&&CFG.supabaseAnonKey);
+let state,storageOK=true,dirtySince=0;
+function blank(){return{v:1,settings:{org:'',inspector:'',inspectDays:30,dueSoon:7,maintDays:365,hydroStd:3,hydroLong:5,lastBackup:''},seq:{unit:0},clients:[],sites:[],contracts:[],units:[],inspections:[],plans:{},audits:[]};}
+function load(){
+ try{const raw=localStorage.getItem(KEY);if(raw){const s=JSON.parse(raw);const b=blank();state=Object.assign(b,s);state.settings=Object.assign(b.settings,s.settings||{});return;}}catch(e){storageOK=false;}
+ state=blank();
+}
+let saveT;
+function save(){
+ if(CLOUD){cloudQueue();return;}
+ dirtySince=dirtySince||Date.now();
+ clearTimeout(saveT);
+ saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(state));if(!storageOK){storageOK=true;}}catch(e){if(storageOK){storageOK=false;render();}}},150);
+}
+
+/* ================= derived data ================= */
+let X;
+const scope={client:'',site:''};
+function derive(){
+ const t=today(),S=state.settings;
+ X={t,client:{},site:{},last:{},info:{},contract:{},unprot:[]};
+ state.clients.forEach(c=>X.client[c.id]=c);
+ state.sites.forEach(s=>X.site[s.id]=s);
+ state.inspections.forEach(i=>{const p=X.last[i.unitId];if(!p||i.at>p.at)X.last[i.unitId]=i;});
+ state.units.forEach(u=>X.info[u.id]=calc(u));
+ state.contracts.forEach(c=>{const p=X.contract[c.clientId];if(!p||c.end>p.end)X.contract[c.clientId]=c;});
+ const g={};
+ state.units.forEach(u=>{if(u.status==='Spare')return;const k=u.siteId+'|'+u.floor+'|'+u.loc;(g[k]=g[k]||[]).push(u);});
+ Object.keys(g).forEach(k=>{if(!g[k].some(u=>u.status==='Active'))X.unprot.push({key:k,units:g[k]});});
+}
+function calc(u){
+ const t=X.t,S=state.settings,c=X.client[u.clientId],ag=AGENTS[u.type]||AGENTS.abc,rk=RISKS[u.risk]||RISKS.general;
+ const freq=(c&&c.inspectDays)||S.inspectDays;
+ const last=X.last[u.id]||null,lastDate=last?last.date:null;
+ const next=lastDate?addDays(lastDate,freq):(u.created||t);
+ const hBase=u.lastHydro||u.mfgDate||null;
+ const hydroDue=hBase?addYears(hBase,ag.hydro==='long'?S.hydroLong:S.hydroStd):null;
+ const sBase=u.lastService||u.purchase||u.mfgDate||u.created||null;
+ const serviceDue=sBase?addDays(sBase,S.maintDays):null;
+ const flags=[];const add=(sev,code,text)=>flags.push({sev,code,text});
+ if(u.status==='Missing')add('crit','missing','Unit is missing from its location');
+ if(u.status==='Faulty')add('crit','faulty','Marked faulty: repair or replace');
+ if(u.status==='Under Refilling'&&u.expReturn&&u.expReturn<t)add('major','refill-late','Expected back '+fmt(u.expReturn)+' but not returned');
+ if(u.status==='Active'||u.status==='Spare'){
+  const d=diffDays(next,t);
+  if(!lastDate)add('major','never','Never inspected');
+  else if(d<0)add('major','overdue','Inspection overdue by '+plural(-d,'day'));
+ }
+ if(u.status!=='Missing'&&u.status!=='Under Refilling'){
+  if(hydroDue){const d=diffDays(hydroDue,t);if(d<0)add('major','hydro','Hydrostatic test overdue since '+fmt(hydroDue));else if(d<=90)add('minor','hydro-soon','Hydrostatic test due '+fmt(hydroDue));}
+  else add('minor','nodate','No manufacture or hydro test date recorded');
+  if(serviceDue&&diffDays(serviceDue,t)<0)add('major','service','Annual maintenance overdue since '+fmt(serviceDue));
+ }
+ if(u.status!=='Spare'&&!ag.cls.includes(rk.need))add('major','mismatch','Not rated for Class '+rk.need+' risk ('+rk.name+')');
+ if(!u.bis)add('minor','bis','BIS (ISI) mark not confirmed');
+ let h;
+ if(u.status==='Missing')h='missing';else if(u.status==='Faulty')h='faulty';else if(u.status==='Under Refilling')h='refilling';else if(u.status==='Spare')h='spare';
+ else{const d=diffDays(next,t);h=(!lastDate||d<0)?'overdue':(d<=S.dueSoon?'soon':'ok');}
+ const rank=flags.reduce((m,f)=>Math.max(m,SEVRANK[f.sev]),0);
+ return{c,ag,rk,freq,last,lastDate,next,hydroDue,serviceDue,flags,h,rank,compliant:u.status==='Active'&&rank<2};
+}
+const siteName=id=>(X.site[id]||{}).name||'—';
+const clientName=id=>(X.client[id]||{}).name||'—';
+const inScope=u=>(!scope.client||u.clientId===scope.client)&&(!scope.site||u.siteId===scope.site);
+const scopeUnits=()=>state.units.filter(inScope);
+function floorIndex(u){const s=X.site[u.siteId];const i=s?s.floors.indexOf(u.floor):-1;return i<0?99:i;}
+function sortRoute(a,b){return (X.site[a.siteId]&&X.site[b.siteId]?String(siteName(a.siteId)).localeCompare(siteName(b.siteId)):0)||(floorIndex(a)-floorIndex(b))||String(a.loc).localeCompare(String(b.loc),undefined,{numeric:true})||String(a.tag).localeCompare(String(b.tag));}
+function nextTag(){let t;do{state.seq.unit++;t='FE-'+String(state.seq.unit).padStart(4,'0');}while(state.units.some(u=>u.tag===t));return t;}
+const pill=h=>{const m=HEALTH[h];return `<span class="pill ${m[1]}">${m[0]}</span>`;};
+const clsChips=ag=>ag.cls.map(c=>`<span class="cls c${c}" title="${esc(CLASSNAME[c])}">${c}</span>`).join('');
+const sevTag=s=>`<span class="sev ${s}">${s==='crit'?'Critical':s==='major'?'Major':'Minor'}</span>`;
+
+/* ================= small helpers ================= */
+let tT;
+function toast(m,kind){const t=$('#toast');t.textContent=m;t.className='show '+(kind||'');clearTimeout(tT);tT=setTimeout(()=>{t.className='';},3400);}
+async function copyText(t,msg){
+ try{await navigator.clipboard.writeText(t);toast(msg||'Copied to clipboard','ok');return true;}
+ catch(e){const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0;top:0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy');}catch(_){}ta.remove();toast(ok?(msg||'Copied to clipboard'):'Copy was blocked by the browser',ok?'ok':'bad');return ok;}
+}
+let DL=null;
+function initCaps(){try{if(window.claude&&window.claude.use){window.claude.use('downloads').then(d=>{DL=d||null;}).catch(()=>{});}}catch(e){}}
+async function saveFile(name,data,mime){
+ if(DL){try{const blob=data instanceof Blob?data:new Blob([data],{type:mime});await DL.save({filename:name,data:blob});toast('Saved '+name,'ok');return true;}catch(e){}}
+ if(window.self===window.top){try{const blob=data instanceof Blob?data:new Blob([data],{type:mime}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);toast('Saved '+name,'ok');return true;}catch(e){}}
+ if(typeof data==='string'){const ok=await copyText(data,'Downloads are not available here, so the content was copied instead');return ok;}
+ toast('Downloads are not available here. Right-click or long-press the image to save it.','bad');return false;
+}
+function csvCell(v){v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+const toCSV=rows=>rows.map(r=>r.map(csvCell).join(',')).join('\n');
+function parseCSV(text){
+ const rows=[];let row=[],cur='',q=false;
+ for(let i=0;i<text.length;i++){const ch=text[i];
+  if(q){if(ch==='"'){if(text[i+1]==='"'){cur+='"';i++;}else q=false;}else cur+=ch;}
+  else if(ch==='"')q=true;else if(ch===','){row.push(cur);cur='';}
+  else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(cur);cur='';if(row.some(x=>x.trim()!==''))rows.push(row);row=[];}
+  else cur+=ch;}
+ row.push(cur);if(row.some(x=>x.trim()!==''))rows.push(row);return rows;
+}
+function readImage(file,maxSide,q,type){
+ return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=()=>rej(new Error('Could not read the file'));
+  fr.onload=()=>{const im=new Image();im.onerror=()=>rej(new Error('That file is not an image'));
+   im.onload=()=>{const k=Math.min(1,maxSide/Math.max(im.width,im.height));const w=Math.max(1,Math.round(im.width*k)),h=Math.max(1,Math.round(im.height*k));
+    const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');if(type!=='image/png'){x.fillStyle='#fff';x.fillRect(0,0,w,h);}x.drawImage(im,0,0,w,h);res(c.toDataURL(type||'image/jpeg',q||.7));};
+   im.src=fr.result;};fr.readAsDataURL(file);});
+}
+function pickFile(accept,cb,capture){
+ const f=$('#file-any');f.value='';f.accept=accept||'';if(capture)f.setAttribute('capture',capture);else f.removeAttribute('capture');
+ f.onchange=()=>{const file=f.files&&f.files[0];if(file)cb(file);};f.click();
+}
+function qrMatrix(text){const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount();const m=[];for(let r=0;r<n;r++){m.push([]);for(let c=0;c<n;c++)m[r].push(q.isDark(r,c));}return m;}
+function qrSvg(text,px){try{const m=qrMatrix(text),n=m.length;let d='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(m[r][c])d+=`M${c+2} ${r+2}h1v1h-1z`;return `<svg viewBox="0 0 ${n+4} ${n+4}" width="${px}" height="${px}" shape-rendering="crispEdges" role="img" aria-label="QR code ${esc(text)}" style="background:#fff;border-radius:6px"><path d="${d}" fill="#000"/></svg>`;}catch(e){return '<span class="muted small">QR library did not load</span>';}}
+const qrText=u=>'AGNI:'+u.tag;
+/* ================= demo data ================= */
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function seedDemo(){
+ const R=mulberry(11),pick=a=>a[Math.floor(R()*a.length)],t=today();
+ const names=['Ravi Shinde','Anita Das','Imran Sheikh'];
+ const TYPES={general:['abc','abc','water'],wood:['water','abc','foam'],elec:['co2','co2','abc'],server:['clean','co2'],chem:['foam','abc','bc'],oil:['foam','abc'],gas:['abc','bc'],kitchen:['wet'],metal:['dpow']};
+ const LOCS={
+  'Mall / Retail':[['Main entrance lobby','general'],['Escalator bay','general'],['Electrical panel room','elec'],['Food court kitchen','kitchen'],['Back-of-house store','wood'],['Service corridor','general'],['Anchor store entry','general']],
+  'Pharma / Life sciences':[['Solvent store','chem'],['Packing hall','wood'],['Electrical MCC room','elec'],['Granulation bay','general'],['Boiler house','oil'],['QC lab','chem']],
+  'IT / Software':[['Reception','general'],['Server room','server'],['Pantry','kitchen'],['Open workspace A','general'],['Electrical riser','elec'],['Open workspace B','general']],
+  'Facility management':[['Lift lobby','general'],['Electrical panel room','elec'],['Generator room','oil'],['Pantry','kitchen'],['Records room','wood']]
+ };
+ const specs=[
+  {name:'Sunrise Galleria Mall',industry:'Mall / Retail',city:'Pune',state:'Maharashtra',address:'Nagar Road, Pune 411014',contact:'Meera Kulkarni',phone:'+91 98200 00001',email:'ops@sunrise-galleria.example',agency:'SafeGuard Fire Services',amcEnd:65,site:'Main building',floors:['Basement 1','Ground','First','Second','Food court']},
+  {name:'Medora Pharma Ltd',industry:'Pharma / Life sciences',city:'Hyderabad',state:'Telangana',address:'Genome Valley, Hyderabad 500078',contact:'Dr. S. Rao',phone:'+91 98480 00002',email:'ehs@medora.example',agency:'Apex Fire and Safety',amcEnd:-12,site:'Formulation plant',floors:['Ground','First','Warehouse']},
+  {name:'Nimbus Software Park',industry:'IT / Software',city:'Bengaluru',state:'Karnataka',address:'Outer Ring Road, Bengaluru 560103',contact:'Karthik N',phone:'+91 99000 00003',email:'facilities@nimbus.example',agency:'SafeGuard Fire Services',amcEnd:180,site:'Tower B',floors:['Ground','1','2','3']},
+  {name:'CityCare Facility Services',industry:'Facility management',city:'Mumbai',state:'Maharashtra',address:'Andheri East, Mumbai 400059',contact:'Pooja Nair',phone:'+91 98190 00004',email:'fm@citycare.example',agency:'Apex Fire and Safety',amcEnd:25,site:'Orchid Business Centre',floors:['Ground','1','2']}
+ ];
+ specs.forEach((sp,ci)=>{
+  const c={id:uid('c'),name:sp.name,industry:sp.industry,city:sp.city,state:sp.state,address:sp.address,contact:sp.contact,phone:sp.phone,email:sp.email,inspectDays:30,logo:''};
+  state.clients.push(c);
+  const s={id:uid('s'),clientId:c.id,name:sp.site,address:sp.address,floors:sp.floors};
+  state.sites.push(s);
+  state.contracts.push({id:uid('a'),clientId:c.id,agency:sp.agency,address:'Industrial Estate, '+sp.city,start:addDays(t,sp.amcEnd-365),end:addDays(t,sp.amcEnd),freq:'Quarterly',clauses:'Refill within 7 days. Spare unit provided during refilling.',p1:'+91 98765 4'+ci+'0001',m1:'service@'+sp.agency.split(' ')[0].toLowerCase()+'.example',p2:'',m2:''});
+  sp.floors.forEach(fl=>{
+   const locs=LOCS[sp.industry].slice().sort(()=>R()-.5).slice(0,3+Math.floor(R()*2));
+   locs.forEach(([loc,risk],li)=>{
+    const n=risk==='general'&&R()<.4?2:1;
+    for(let k=0;k<n;k++){
+     let type=pick(TYPES[risk]);
+     if(ci===0&&fl==='Ground'&&risk==='elec'&&k===0)type='water';
+     const ag=AGENTS[type];
+     const pdays=R()<.08?1200+Math.floor(R()*500):150+Math.floor(R()*800);
+     const purchase=addDays(t,-pdays);
+     const r=R();
+     const status=r<.82?'Active':r<.88?'Spare':r<.92?'Faulty':r<.96?'Under Refilling':'Missing';
+     const u={id:uid('u'),tag:nextTag(),clientId:c.id,siteId:s.id,floor:status==='Spare'?'Ground':fl,loc:status==='Spare'?'Spare store':loc+(n>1?' '+(k+1):''),risk:status==='Spare'?'general':risk,type,capacity:pick(ag.caps),make:pick(['Firecon','Safex','Newage','Minimax']),serial:'SN'+(100000+Math.floor(R()*899999)),mfgDate:purchase.slice(0,7),purchase,wStart:purchase,wEnd:addYears(purchase,2),lastService:addDays(t,-Math.floor(R()*(R()<.08?520:280))),lastHydro:'',bis:R()<.93,status,expReturn:status==='Under Refilling'?addDays(t,Math.floor(R()*10)-3):'',notes:'',created:addDays(t,-400),pos:null};
+     state.units.push(u);
+     if(status!=='Missing'){
+      const kk=R()<.72?2+Math.floor(R()*23):R()<.7?26+Math.floor(R()*15):41+Math.floor(R()*30);
+      const mk=(days,fail)=>{const date=addDays(t,-days);const ans={};CHECKS.forEach(ch=>{ans[ch.k]=(ch.k==='powder'&&!ag.powder)||(ch.k==='gauge'&&!ag.gauge)?'na':'ok';});if(fail)ans[fail]='fail';
+       return{id:uid('i'),unitId:u.id,at:date+'T10:'+pad(10+Math.floor(R()*49))+':00',date,by:pick(names),answers:ans,remarks:fail?'Needs attention':'',photo:null,outcome:fail?'Fail':'Pass',setStatus:status};};
+      state.inspections.push(mk(kk,status==='Faulty'?pick(['seal','gauge','weight']):null));
+      if(R()<.6)state.inspections.push(mk(kk+30,null));
+     }
+    }
+   });
+  });
+ });
+ state.settings.org=state.settings.org||'Demo Fire Audits';
+ state.settings.inspector=state.settings.inspector||'Ravi Shinde';
+}
+
+/* ================= modal and forms ================= */
+function modal(html,opts){
+ opts=opts||{};closeModal();
+ const d=document.createElement('div');d.className='ovl';
+ d.innerHTML=`<div class="dlg ${opts.wide?'wide':''}" role="dialog" aria-modal="true" aria-label="${esc(opts.title||'Dialog')}">${html}</div>`;
+ $('#modal-root').appendChild(d);
+ d.addEventListener('mousedown',e=>{if(e.target===d)closeModal();});
+ document.body.classList.add('noscroll');
+ return d;
+}
+function closeModal(){const r=$('#modal-root');if(r)r.innerHTML='';document.body.classList.remove('noscroll');}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+function confirmBox(msg,yes,onYes,danger){
+ const d=modal(`<div class="dh"><h2>Please confirm</h2><button type="button" class="x" data-act="close" aria-label="Close">×</button></div><div class="dbody"><p>${msg}</p></div><div class="df"><button type="button" class="btn ghost" data-act="close">Cancel</button><button type="button" class="btn ${danger?'danger':'primary'}" id="cb-yes">${esc(yes)}</button></div>`,{title:'Confirm'});
+ $('#cb-yes',d).onclick=()=>{closeModal();onYes();};
+}
+function fld(f,v){
+ const val=v[f.k]!==undefined&&v[f.k]!==null?v[f.k]:(f.def!==undefined?f.def:'');const id='f_'+f.k;let inp;
+ if(f.t==='select')inp=`<select id="${id}" name="${f.k}">${f.o.map(o=>{const a=Array.isArray(o)?o:[o,o];return `<option value="${esc(a[0])}"${String(a[0])===String(val)?' selected':''}>${esc(a[1])}</option>`;}).join('')}</select>`;
+ else if(f.t==='textarea')inp=`<textarea id="${id}" name="${f.k}" rows="${f.rows||3}">${esc(val)}</textarea>`;
+ else if(f.t==='checkbox')return `<label class="chk ${f.span?'span2':''}"><input type="checkbox" id="${id}" name="${f.k}"${val?' checked':''}><span>${esc(f.l)}</span></label>`;
+ else inp=`<input id="${id}" name="${f.k}" type="${f.t||'text'}" value="${esc(val)}"${f.req?' required':''}${f.ph?` placeholder="${esc(f.ph)}"`:''}${f.list?` list="${f.list}"`:''}${f.min!=null?` min="${f.min}"`:''}${f.step?` step="${f.step}"`:''}>`;
+ return `<div class="field ${f.span?'span2':''}"><label for="${id}">${esc(f.l)}${f.req?' *':''}</label>${inp}${f.h?`<small>${esc(f.h)}</small>`:''}</div>`;
+}
+function readForm(form,fields){const o={};fields.forEach(f=>{const el=form.elements[f.k];if(!el)return;o[f.k]=f.t==='checkbox'?el.checked:(f.t==='number'?(el.value===''?'':Number(el.value)):el.value.trim());});return o;}
+function formDialog(cfg){
+ const fields=cfg.fields,v=cfg.values||{};
+ const d=modal(`<form id="dform" novalidate><div class="dh"><h2>${esc(cfg.title)}</h2><button type="button" class="x" data-act="close" aria-label="Close">×</button></div><div class="dbody"><div class="fgrid">${fields.map(f=>fld(f,v)).join('')}</div>${cfg.extra||''}</div><div class="df"><button type="button" class="btn ghost" data-act="close">Cancel</button><button class="btn primary" type="submit">${esc(cfg.submit||'Save')}</button></div></form>`,{wide:cfg.wide!==false,title:cfg.title});
+ const form=$('#dform',d);
+ form.addEventListener('submit',e=>{e.preventDefault();
+  const bad=fields.find(f=>f.req&&form.elements[f.k]&&!String(form.elements[f.k].value).trim());
+  if(bad){toast(bad.l+' is required','bad');form.elements[bad.k].focus();return;}
+  const r=cfg.onSubmit(readForm(form,fields),form);if(r!==false)closeModal();});
+ if(cfg.onMount)cfg.onMount(form,d);
+ return d;
+}
+
+/* ================= router, shell ================= */
+const TOP=['dashboard','inspect','units','map','clients','reports','settings'];
+const PARENT={unit:'units',inspectForm:'inspect',client:'clients'};
+const NAV=[['dashboard','Dashboard','dash'],['inspect','Inspect','inspect'],['units','Register','register'],['map','Floor map','map'],['clients','Clients','clients'],['reports','Reports','reports'],['settings','Settings','settings']];
+const ICONS={
+ dash:'<path d="M4 13h6V4H4zM14 20h6V10h-6zM14 4h6v3h-6zM4 20h6v-4H4z"/>',
+ inspect:'<path d="M9 11l3 3 7-7"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/>',
+ register:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+ map:'<path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+ clients:'<path d="M4 21V5l8-2v18M12 9h8v12M7 8h2M7 12h2M7 16h2M15 13h2M15 17h2"/>',
+ reports:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
+ settings:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+ more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
+ scan:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ qr:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2M14 18h2v2M18 18h2v2"/>'
+};
+const ico=(n,s)=>`<svg class="ico" width="${s||20}" height="${s||20}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
+const FLAME='<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c.8 3.6 5.2 6 5.2 11a5.2 5.2 0 0 1-10.4 0c0-2.1 1-3.6 2.1-4.7.2 1.6 1 2.6 2.1 2.6 0-4.2-1.2-6.3 1-8.9z"/></svg>';
+let view={name:'dashboard',params:{}};
+function go(name,params){
+ view={name,params:params||{}};
+ if(TOP.includes(name)){try{if(location.hash!=='#'+name)location.hash='#'+name;}catch(e){}}
+ closeModal();render();window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',()=>{const n=(location.hash||'').slice(1);if(TOP.includes(n)&&(PARENT[view.name]||view.name)!==n){view={name:n,params:{}};render();}});
+
+function scopeBar(){
+ const cs=state.clients,ss=state.sites.filter(s=>!scope.client||s.clientId===scope.client);
+ return `<div class="mbrand"><span class="logo" style="width:28px;height:28px;border-radius:7px">${FLAME}</span>AgniTrack</div>
+ <label>Client <select data-ch="scope-client" aria-label="Client filter"><option value="">All clients</option>${cs.map(c=>`<option value="${c.id}"${scope.client===c.id?' selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
+ <label>Site <select data-ch="scope-site" aria-label="Site filter"><option value="">All sites</option>${ss.map(s=>`<option value="${s.id}"${scope.site===s.id?' selected':''}>${esc(s.name)}</option>`).join('')}</select></label>`;
+}
+function shell(inner){
+ const parent=PARENT[view.name]||view.name;
+ const nav=NAV.map(n=>`<button class="nv ${parent===n[0]?'on':''}" data-act="go" data-v="${n[0]}">${ico(n[2])}<span>${n[1]}</span></button>`).join('');
+ const mob=[['dashboard','Home','dash'],['inspect','Inspect','inspect'],['units','Register','register'],['map','Map','map']].map(n=>`<button class="${parent===n[0]?'on':''}" data-act="go" data-v="${n[0]}">${ico(n[2],22)}${n[1]}</button>`).join('')+`<button class="${['clients','reports','settings'].includes(parent)?'on':''}" data-act="more">${ico('more',22)}More</button>`;
+ const banner=storageOK?'':`<div class="banner" role="alert">This browser is not saving your data, so everything lives in this tab only. Use Settings, then Backup, before you close it.</div>`;
+ return `<div class="app"><aside class="side"><div class="brand"><span class="logo">${FLAME}</span><div><b>AgniTrack</b><small>Fire extinguisher audits</small></div></div><nav>${nav}</nav><div class="sidefoot">${CLOUD?`<div style="word-break:break-all">${esc(ME.email)}</div><div>${esc(ME.role)} · <span id="sync">${syncLabel()}</span></div><button class="btn sm signout" data-act="signout">Sign out</button>`:'Pilot build. Data is kept in this browser until you back it up.'}</div></aside><div class="col"><header class="top">${scopeBar()}${CLOUD?`<span class="small muted" style="margin-left:auto" id="sync2">${syncLabel()}</span>`:''}</header>${banner}<main class="page" id="main">${inner}</main></div></div><nav class="bnav" aria-label="Main">${mob}</nav>`;
+}
+const PAGES={},POST={};
+function render(){
+ derive();
+ const fn=PAGES[view.name]||PAGES.dashboard;
+ let inner;try{inner=fn(view.params||{});}catch(err){console.error(err);inner=`<div class="card empty"><h3>Something went wrong on this page</h3><p>${esc(err.message)}</p><div class="actions"><button class="btn" data-act="go" data-v="dashboard">Back to dashboard</button></div></div>`;}
+ $('#app').innerHTML=shell(inner);
+ if(POST[view.name])try{POST[view.name](view.params||{});}catch(err){console.error(err);}
+}
+
+/* ================= event delegation ================= */
+const ACT={},CH={},IN={};
+let ME={role:'admin',email:''};
+const isAdmin=()=>!CLOUD||ME.role==='admin';
+const ADMIN_ACTS=new Set(['client-new','client-edit','client-del','site-new','site-edit','amc-new','amc-edit','unit-new','unit-edit','unit-del','import-open','plan-up','plan-del','demo','wipe','bk-load','rep-save']);
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const name=el.dataset.act;if(ADMIN_ACTS.has(name)&&!isAdmin()){toast('Only an admin can do that','bad');return;}const f=ACT[name];if(f){f(el,e);}});
+document.addEventListener('change',e=>{const el=e.target.closest('[data-ch]');if(!el)return;const f=CH[el.dataset.ch];if(f)f(el,e);});
+document.addEventListener('input',e=>{const el=e.target.closest('[data-in]');if(!el)return;const f=IN[el.dataset.in];if(f)f(el,e);});
+ACT.close=()=>closeModal();
+ACT.go=el=>go(el.dataset.v,el.dataset.id?{id:el.dataset.id}:{});
+ACT.more=()=>{modal(`<div class="dh"><h2>More</h2><button type="button" class="x" data-act="close" aria-label="Close">×</button></div><div class="dbody" style="display:grid;gap:8px">${[['clients','Clients and sites','clients'],['reports','Audit reports','reports'],['settings','Settings and backup','settings']].map(n=>`<button class="btn big" data-act="go" data-v="${n[0]}">${ico(n[2])} ${n[1]}</button>`).join('')}${CLOUD?'<button class="btn big" data-act="signout">Sign out</button>':''}</div>`,{title:'More'});};
+CH['scope-client']=el=>{scope.client=el.value;scope.site='';render();};
+CH['scope-site']=el=>{scope.site=el.value;render();};
+/* ================= dashboard ================= */
+let dashTab='floor';
+function welcome(){
+ return `<div class="card empty"><h3>Start with a client</h3><p>Add a client and a site, then register their extinguishers. Or load sample data to see how the dashboard, floor map and audit report look.</p><div class="actions"><button class="btn primary" data-act="client-new">${ico('plus',18)} Add client</button><button class="btn" data-act="demo">Load sample data</button></div></div>`;
+}
+function breakdown(kind,U){
+ const bad=U.filter(u=>['faulty','missing'].includes(X.info[u.id].h)),m={};
+ bad.forEach(u=>{let k;
+  if(kind==='floor')k=u.floor||'No floor';
+  else if(kind==='type')k=(AGENTS[u.type]||{}).name||u.type;
+  else{const y=u.purchase?Math.floor(diffDays(X.t,u.purchase)/365):null;k=y===null?'Unknown':y<1?'Under 1 year':y<3?'1 to 3 years':y<5?'3 to 5 years':'5+ years';}
+  m[k]=(m[k]||0)+1;});
+ return Object.entries(m).sort((a,b)=>b[1]-a[1]);
+}
+PAGES.dashboard=function(){
+ if(!state.clients.length)return `<div class="ph"><div><h1>Dashboard</h1></div></div>`+welcome();
+ const U=scopeUnits(),inf=u=>X.info[u.id];
+ const cnt=h=>U.filter(u=>inf(u).h===h).length;
+ const dep=U.filter(u=>u.status!=='Spare'),comp=dep.filter(u=>inf(u).compliant).length,pct=dep.length?Math.round(comp/dep.length*100):0;
+ const unprot=X.unprot.filter(g=>g.units.some(inScope));
+ const title=scope.client?clientName(scope.client)+(scope.site?' · '+siteName(scope.site):''):'All clients';
+ const kpi=(cls,n,l)=>`<div class="kpi ${cls}"><b>${n}</b><span>${l}</span></div>`;
+ // by type
+ const rows=Object.keys(AGENTS).map(k=>{const L=U.filter(u=>u.type===k);return{k,n:AGENTS[k].name,t:L.length,s:L.filter(u=>u.status==='Spare').length,f:L.filter(u=>u.status==='Faulty').length};}).filter(r=>r.t);
+ const tot=rows.reduce((a,r)=>({t:a.t+r.t,s:a.s+r.s,f:a.f+r.f}),{t:0,s:0,f:0});
+ const typeTable=rows.length?`<div class="tw"><table><thead><tr><th>Extinguisher type</th><th class="n">Total</th><th class="n">Spares</th><th class="n">Faulty</th><th class="n">Faulty %</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.n)} <span class="chips" style="display:inline-flex;margin-left:6px">${clsChips(AGENTS[r.k])}</span></td><td class="n">${r.t}</td><td class="n">${r.s}</td><td class="n">${r.f}</td><td class="n">${r.t?Math.round(r.f/r.t*100):0}%</td></tr>`).join('')}</tbody><tfoot><tr><td>All types</td><td class="n">${tot.t}</td><td class="n">${tot.s}</td><td class="n">${tot.f}</td><td class="n">${tot.t?Math.round(tot.f/tot.t*100):0}%</td></tr></tfoot></table></div>`:'<p class="muted">No extinguishers in this view yet.</p>';
+ // timeline tiles
+ const lastIns=U.map(u=>inf(u).last).filter(Boolean).sort((a,b)=>b.at.localeCompare(a.at))[0];
+ const act=U.filter(u=>u.status==='Active'&&inf(u).next);
+ const nextDue=act.length?act.map(u=>inf(u).next).sort()[0]:null;
+ const cons=state.clients.filter(c=>!scope.client||c.id===scope.client).map(c=>X.contract[c.id]?{c,k:X.contract[c.id]}:null).filter(Boolean).sort((a,b)=>a.k.end.localeCompare(b.k.end));
+ const refill=U.filter(u=>u.status==='Under Refilling'),refillNext=refill.map(u=>u.expReturn).filter(Boolean).sort()[0];
+ const amcTxt=cons.length?`<div>${fmt(cons[0].k.end)}</div><span class="small ${diffDays(cons[0].k.end,X.t)<0?'':'muted'}" style="${diffDays(cons[0].k.end,X.t)<0?'color:var(--bad);font-weight:600':''}">${diffDays(cons[0].k.end,X.t)<0?'Expired ':''}${inDays(cons[0].k.end)} · ${esc(cons[0].c.name)}</span>`:'<span class="muted">No AMC recorded</span>';
+ const tiles=`<div class="grid g4" style="margin-bottom:16px">
+  <div class="card"><span class="muted small">Last checked</span><h3 style="margin-top:4px">${lastIns?fmt(lastIns.date):'—'}</h3><span class="small muted">${lastIns?'by '+esc(lastIns.by):'No inspections yet'}</span></div>
+  <div class="card"><span class="muted small">Next check due</span><h3 style="margin-top:4px">${nextDue?fmt(nextDue):'—'}</h3><span class="small muted">${nextDue?inDays(nextDue):''}</span></div>
+  <div class="card"><span class="muted small">AMC renewal due</span><h3 style="margin-top:4px;line-height:1.15">${amcTxt}</h3></div>
+  <div class="card"><span class="muted small">Under refilling</span><h3 style="margin-top:4px">${refill.length} unit${refill.length===1?'':'s'}</h3><span class="small muted">${refillNext?'Earliest return '+fmt(refillNext):'Nothing out for service'}</span></div></div>`;
+ // attention list
+ const att=U.filter(u=>inf(u).rank>=2).sort((a,b)=>inf(b).rank-inf(a).rank||inf(a).next.localeCompare(inf(b).next));
+ const attRows=att.slice(0,9).map(u=>{const i=inf(u),f=i.flags.slice().sort((a,b)=>SEVRANK[b.sev]-SEVRANK[a.sev])[0];return `<tr class="go" data-act="open-unit" data-id="${u.id}"><td><span class="mono">${esc(u.tag)}</span></td><td>${esc(u.floor)} · ${esc(u.loc)}<br><span class="small muted">${esc(clientName(u.clientId))}</span></td><td>${sevTag(f.sev)} <span class="small">${esc(f.text)}${i.flags.length>1?' +'+(i.flags.length-1)+' more':''}</span></td></tr>`;}).join('');
+ const dashTabs=[['floor','Floor'],['type','Type'],['age','Age']];
+ const bd=breakdown(dashTab,U),mx=bd.length?bd[0][1]:1;
+ const hs=['ok','soon','overdue','faulty','missing','refilling','spare'].map(h=>[h,cnt(h)]);
+ return `<div class="ph"><div><h1>${esc(title)}</h1><p>Where every extinguisher stands today.</p></div><div class="actions"><button class="btn" data-act="go" data-v="reports">Audit report</button><button class="btn primary" data-act="go" data-v="inspect">${ico('inspect',18)} Start inspecting</button></div></div>
+ <div class="kpis">${kpi('acc',U.length,'Extinguishers')}${kpi(pct>=90?'ok':pct>=70?'warn':'bad',pct+'%','Compliant (excl. spares)')}${kpi('bad',cnt('overdue'),'Inspections overdue')}${kpi('bad',cnt('faulty')+cnt('missing'),'Faulty or missing')}${kpi('info',cnt('refilling'),'Under refilling')}${kpi(unprot.length?'bad':'ok',unprot.length,'Unprotected locations')}</div>
+ ${tiles}
+ <div class="grid g21" style="margin-bottom:16px"><div class="card"><div class="ch"><h3>Needs attention</h3><button class="btn sm" data-act="reg-attention">See all ${att.length}</button></div>${att.length?`<div class="tw" style="border:0"><table><thead><tr><th>Tag</th><th>Location</th><th>Issue</th></tr></thead><tbody>${attRows}</tbody></table></div>`:'<p class="muted">Nothing needs attention. Every unit in this view is in order.</p>'}</div>
+  <div class="card"><div class="ch"><h3>Faulty and missing by</h3><div class="tabs">${dashTabs.map(t=>`<button class="${dashTab===t[0]?'on':''}" data-act="dash-tab" data-v="${t[0]}">${t[1]}</button>`).join('')}</div></div>${bd.length?`<div class="bars">${bd.map(b=>`<div class="bar"><span title="${esc(b[0])}">${esc(b[0])}</span><div><i style="width:${Math.round(b[1]/mx*100)}%"></i></div><span class="num right">${b[1]}</span></div>`).join('')}</div>`:'<p class="muted">No faulty or missing units.</p>'}</div></div>
+ <div class="grid g21"><div class="card"><div class="ch"><h3>Stock by extinguisher type</h3></div>${typeTable}</div>
+  <div class="card"><div class="ch"><h3>Fleet health</h3></div><div class="stack" role="img" aria-label="Fleet health split">${hs.filter(h=>h[1]).map(h=>`<i style="width:${h[1]/Math.max(1,U.length)*100}%;background:${HCOLOR[h[0]]}" title="${HEALTH[h[0]][0]}: ${h[1]}"></i>`).join('')}</div><div class="legend">${hs.filter(h=>h[1]).map(h=>`<span style="--c:${HCOLOR[h[0]]}">${HEALTH[h[0]][0]} ${h[1]}</span>`).join('')}</div>
+  <h3 style="margin:18px 0 8px">Inspections, last 6 months</h3>${monthBars(U)}</div></div>
+ ${unprot.length?`<div class="card" style="margin-top:16px"><div class="ch"><h3>Unprotected locations</h3><span class="muted small">No working extinguisher at these spots</span></div><div class="tw" style="border:0"><table><thead><tr><th>Site</th><th>Floor</th><th>Location</th><th>Units there</th></tr></thead><tbody>${unprot.map(g=>{const u=g.units[0];return `<tr class="go" data-act="open-unit" data-id="${u.id}"><td>${esc(siteName(u.siteId))}</td><td>${esc(u.floor)}</td><td>${esc(u.loc)}</td><td>${g.units.map(x=>`<span class="mono">${esc(x.tag)}</span> ${pill(X.info[x.id].h)}`).join(' ')}</td></tr>`;}).join('')}</tbody></table></div></div>`:''}`;
+};
+function monthBars(U){
+ const ids=new Set(U.map(u=>u.id)),now=new Date(),out=[];
+ for(let k=5;k>=0;k--){const d=new Date(now.getFullYear(),now.getMonth()-k,1);out.push({key:d.getFullYear()+'-'+pad(d.getMonth()+1),l:MON[d.getMonth()],n:0});}
+ state.inspections.forEach(i=>{if(!ids.has(i.unitId))return;const m=out.find(o=>o.key===i.date.slice(0,7));if(m)m.n++;});
+ const mx=Math.max(1,...out.map(o=>o.n));
+ return `<div class="months" role="img" aria-label="Inspections per month">${out.map(o=>`<div><span class="num">${o.n}</span><i style="height:${Math.round(o.n/mx*78)}px"></i><span>${o.l}</span></div>`).join('')}</div>`;
+}
+ACT['dash-tab']=el=>{dashTab=el.dataset.v;render();};
+ACT['open-unit']=el=>go('unit',{id:el.dataset.id});
+ACT.demo=()=>{if(state.clients.length){confirmBox('Sample data will be added alongside your existing records.','Add sample data',()=>{seedDemo();save();render();toast('Sample data added','ok');});}else{seedDemo();save();render();toast('Sample data loaded','ok');}};
+
+/* ================= clients ================= */
+const CLIENT_FIELDS=()=>[
+ {k:'name',l:'Client name',req:1,span:1},
+ {k:'industry',l:'Industry',t:'select',o:INDUSTRIES},
+ {k:'inspectDays',l:'Inspection frequency',t:'select',o:FREQS,def:30},
+ {k:'city',l:'City'},{k:'state',l:'State',t:'select',o:STATES,def:'Maharashtra',h:'Decides which state fire law notes appear in reports'},
+ {k:'address',l:'Address',t:'textarea',rows:2,span:1},
+ {k:'contact',l:'Contact person'},{k:'phone',l:'Contact number',t:'tel'},
+ {k:'email',l:'Email',t:'email',span:1}
+];
+let pendingLogo=null;
+function clientForm(c){
+ const isNew=!c;pendingLogo=null;c=c||{};
+ formDialog({title:isNew?'Add client':'Edit client',fields:CLIENT_FIELDS(),values:c,
+  extra:`<div class="field" style="margin-top:12px"><label>Logo</label><div class="actions"><span class="av" id="logo-prev">${c.logo?`<img alt="" src="${esc(c.logo)}">`:esc((c.name||'?')[0])}</span><button type="button" class="btn sm" id="logo-pick">Choose image</button><small class="muted">Shown on audit reports</small></div></div>`,
+  onMount:(form)=>{$('#logo-pick').onclick=()=>pickFile('image/*',async f=>{try{pendingLogo=await readImage(f,220,.9,'image/png');$('#logo-prev').innerHTML=`<img alt="" src="${pendingLogo}">`;}catch(err){toast(err.message,'bad');}});},
+  onSubmit:v=>{
+   v.inspectDays=Number(v.inspectDays)||30;
+   if(isNew){const n=Object.assign({id:uid('c'),logo:pendingLogo||''},v);state.clients.push(n);save();go('client',{id:n.id});toast('Client added','ok');return false;}
+   Object.assign(c,v);if(pendingLogo)c.logo=pendingLogo;save();render();toast('Client updated','ok');
+  }});
+}
+ACT['client-new']=()=>clientForm();
+ACT['client-edit']=el=>clientForm(X.client[el.dataset.id]);
+ACT['client-del']=el=>{const c=X.client[el.dataset.id],n=state.units.filter(u=>u.clientId===c.id).length;
+ confirmBox(`Delete <b>${esc(c.name)}</b> with its sites, contracts and ${plural(n,'extinguisher')}? This cannot be undone.`,'Delete client',()=>{
+  const ids=new Set(state.units.filter(u=>u.clientId===c.id).map(u=>u.id));
+  state.units=state.units.filter(u=>u.clientId!==c.id);state.inspections=state.inspections.filter(i=>!ids.has(i.unitId));
+  state.sites=state.sites.filter(s=>s.clientId!==c.id);state.contracts=state.contracts.filter(a=>a.clientId!==c.id);state.clients=state.clients.filter(x=>x.id!==c.id);
+  if(scope.client===c.id){scope.client='';scope.site='';}save();go('clients');toast('Client deleted');},true);};
+PAGES.clients=function(){
+ if(!state.clients.length)return `<div class="ph"><div><h1>Clients</h1></div></div>`+welcome();
+ const cards=state.clients.map(c=>{
+  const U=state.units.filter(u=>u.clientId===c.id),dep=U.filter(u=>u.status!=='Spare'),comp=dep.filter(u=>X.info[u.id].compliant).length,pct=dep.length?Math.round(comp/dep.length*100):null;
+  const k=X.contract[c.id],amc=k?(diffDays(k.end,X.t)<0?`<span class="pill bad">AMC expired</span>`:diffDays(k.end,X.t)<=60?`<span class="pill warn">AMC ends ${inDays(k.end)}</span>`:`<span class="pill ok">AMC to ${fmt(k.end)}</span>`):`<span class="pill na">No AMC</span>`;
+  return `<button class="card cc" data-act="go" data-v="client" data-id="${c.id}"><div class="top2"><span class="av">${c.logo?`<img alt="" src="${esc(c.logo)}">`:esc(c.name[0])}</span><div><b style="font-size:16px">${esc(c.name)}</b><div class="ind">${esc(c.industry)} · ${esc(c.city||'')}</div></div></div>
+  <div class="actions" style="justify-content:space-between"><span class="small muted">${plural(state.sites.filter(s=>s.clientId===c.id).length,'site')} · ${plural(U.length,'extinguisher')}</span>${amc}</div>
+  <div class="stack" aria-hidden="true"><i style="width:${pct||0}%;background:${pct>=90?'var(--ok)':pct>=70?'#C98200':'var(--bad)'}"></i></div><span class="small muted">${pct===null?'No units yet':pct+'% compliant'}</span></button>`;}).join('');
+ return `<div class="ph"><div><h1>Clients</h1><p>${plural(state.clients.length,'client')} across ${new Set(state.clients.map(c=>c.industry)).size} segments.</p></div><div class="actions"><button class="btn primary" data-act="client-new">${ico('plus',18)} Add client</button></div></div><div class="grid g3">${cards}</div>`;
+};
+PAGES.client=function(p){
+ const c=X.client[p.id];if(!c)return `<div class="card empty"><h3>Client not found</h3><button class="btn" data-act="go" data-v="clients">Back to clients</button></div>`;
+ const sites=state.sites.filter(s=>s.clientId===c.id),U=state.units.filter(u=>u.clientId===c.id),ks=state.contracts.filter(a=>a.clientId===c.id).sort((a,b)=>b.end.localeCompare(a.end));
+ const dep=U.filter(u=>u.status!=='Spare'),comp=dep.filter(u=>X.info[u.id].compliant).length,pct=dep.length?Math.round(comp/dep.length*100):0;
+ const siteRows=sites.map(s=>{const n=U.filter(u=>u.siteId===s.id).length;return `<tr><td><b>${esc(s.name)}</b><br><span class="small muted">${esc(s.address||'')}</span></td><td>${esc(s.floors.join(', '))}</td><td class="n">${n}</td><td class="right"><button class="btn sm" data-act="site-edit" data-id="${s.id}">Edit</button> <button class="btn sm" data-act="site-view" data-id="${s.id}">Open</button></td></tr>`;}).join('');
+ const kRows=ks.map(k=>{const d=diffDays(k.end,X.t);return `<tr><td><b>${esc(k.agency)}</b><br><span class="small muted">${esc(k.address||'')}</span></td><td>${fmt(k.start)} to ${fmt(k.end)}<br><span class="small" style="${d<0?'color:var(--bad);font-weight:600':d<=60?'color:var(--warn);font-weight:600':'color:var(--muted)'}">${d<0?'Expired ':''}${inDays(k.end)}</span></td><td>${esc(k.freq)}</td><td class="small">${esc(k.p1||'')}<br>${esc(k.m1||'')}</td><td class="right"><button class="btn sm" data-act="amc-edit" data-id="${k.id}">Edit</button></td></tr>`;}).join('');
+ return `<div class="crumb"><button data-act="go" data-v="clients">Clients</button> / <span>${esc(c.name)}</span></div>
+ <div class="ph"><div class="actions" style="gap:14px"><span class="av" style="width:58px;height:58px">${c.logo?`<img alt="" src="${esc(c.logo)}">`:esc(c.name[0])}</span><div><h1>${esc(c.name)}</h1><p>${esc(c.industry)} · ${esc(c.city||'')}${c.state?', '+esc(c.state):''}</p></div></div>
+  <div class="actions"><button class="btn" data-act="client-edit" data-id="${c.id}">Edit</button><button class="btn" data-act="scope-to" data-id="${c.id}">View dashboard</button><button class="btn primary" data-act="rep-client" data-id="${c.id}">Audit report</button></div></div>
+ <div class="grid g3" style="margin-bottom:16px"><div class="card"><h3>Contact</h3><dl class="facts" style="grid-template-columns:1fr"><div><dt>Person</dt><dd>${esc(c.contact||'—')}</dd></div><div><dt>Phone and email</dt><dd>${esc(c.phone||'—')}<br>${esc(c.email||'')}</dd></div><div><dt>Address</dt><dd>${esc(c.address||'—')}</dd></div></dl></div>
+  <div class="card"><h3>Inspection routine</h3><dl class="facts" style="grid-template-columns:1fr"><div><dt>Frequency</dt><dd>${esc((FREQS.find(f=>f[0]===(c.inspectDays||30))||[0,'Monthly'])[1])}</dd></div><div><dt>Extinguishers</dt><dd>${U.length}</dd></div><div><dt>Compliant</dt><dd>${pct}%</dd></div></dl></div>
+  <div class="card"><h3>Quick actions</h3><div class="actions" style="flex-direction:column;align-items:stretch"><button class="btn" data-act="unit-new" data-client="${c.id}">${ico('plus',16)} Add extinguisher</button><button class="btn" data-act="import-open" data-client="${c.id}">Import from CSV</button><button class="btn" data-act="reg-client" data-id="${c.id}">Open register</button><button class="btn danger" data-act="client-del" data-id="${c.id}">Delete client</button></div></div></div>
+ <div class="card" style="margin-bottom:16px"><div class="ch"><h3>Sites and floors</h3><button class="btn sm" data-act="site-new" data-client="${c.id}">${ico('plus',16)} Add site</button></div>${sites.length?`<div class="tw" style="border:0"><table><thead><tr><th>Site</th><th>Floors</th><th class="n">Units</th><th></th></tr></thead><tbody>${siteRows}</tbody></table></div>`:'<p class="muted">Add a site so you can register extinguishers by floor.</p>'}</div>
+ <div class="card"><div class="ch"><h3>Maintenance agency (AMC)</h3><button class="btn sm" data-act="amc-new" data-client="${c.id}">${ico('plus',16)} Add AMC</button></div>${ks.length?`<div class="tw" style="border:0"><table><thead><tr><th>Agency</th><th>Period</th><th>Service</th><th>Contact 1</th><th></th></tr></thead><tbody>${kRows}</tbody></table></div>`:'<p class="muted">No annual maintenance contract recorded yet.</p>'}</div>`;
+};
+ACT['scope-to']=el=>{scope.client=el.dataset.id;scope.site='';go('dashboard');};
+ACT['rep-client']=el=>{scope.client=el.dataset.id;scope.site='';go('reports');};
+ACT['reg-client']=el=>{scope.client=el.dataset.id;scope.site='';reg.chip='';go('units');};
+ACT['site-view']=el=>{const s=X.site[el.dataset.id];scope.client=s.clientId;scope.site=s.id;go('units');};
+function siteForm(s,clientId){
+ const isNew=!s;s=s||{floors:['Ground','1','2']};
+ formDialog({title:isNew?'Add site':'Edit site',wide:false,fields:[{k:'name',l:'Site or building name',req:1,span:1},{k:'address',l:'Address',span:1},{k:'floors',l:'Floors, lowest first',req:1,span:1,h:'Separate with commas, for example Basement 1, Ground, 1, 2, Terrace'}],values:{name:s.name,address:s.address,floors:(s.floors||[]).join(', ')},
+  onSubmit:v=>{const fl=v.floors.split(',').map(x=>x.trim()).filter(Boolean);if(!fl.length){toast('Add at least one floor','bad');return false;}
+   if(isNew)state.sites.push({id:uid('s'),clientId,name:v.name,address:v.address,floors:fl});else{s.name=v.name;s.address=v.address;s.floors=fl;}
+   save();render();toast('Site saved','ok');}});
+}
+ACT['site-new']=el=>siteForm(null,el.dataset.client);
+ACT['site-edit']=el=>siteForm(X.site[el.dataset.id]);
+function amcForm(k,clientId){
+ const isNew=!k;k=k||{start:today(),end:addDays(today(),365),freq:'Quarterly'};
+ formDialog({title:isNew?'Add AMC':'Edit AMC',fields:[
+  {k:'agency',l:'Maintenance agency',req:1,span:1},{k:'address',l:'Agency address',span:1},
+  {k:'start',l:'Start date',t:'date',req:1},{k:'end',l:'End date',t:'date',req:1},
+  {k:'freq',l:'Scheduled service frequency',t:'select',o:AMC_FREQS},{k:'clauses',l:'Special clauses',t:'textarea',span:1},
+  {k:'p1',l:'Contact 1 phone',t:'tel'},{k:'m1',l:'Contact 1 email',t:'email'},{k:'p2',l:'Contact 2 phone',t:'tel'},{k:'m2',l:'Contact 2 email',t:'email'}],values:k,
+  onSubmit:v=>{if(v.end<v.start){toast('End date must be after the start date','bad');return false;}
+   if(isNew)state.contracts.push(Object.assign({id:uid('a'),clientId},v));else Object.assign(k,v);save();render();toast('AMC saved','ok');}});
+}
+ACT['amc-new']=el=>amcForm(null,el.dataset.client);
+ACT['amc-edit']=el=>amcForm(state.contracts.find(a=>a.id===el.dataset.id));
+/* ================= register ================= */
+const reg={q:'',type:'',chip:''};
+const CHIPS=[['','All'],['attn','Needs attention'],['due','Due within 7 days'],['Faulty','Faulty'],['Spare','Spares'],['Under Refilling','Refilling'],['Missing','Missing']];
+function regMatch(u,chip,q){
+ const i=X.info[u.id];
+ if(reg.type&&u.type!==reg.type)return false;
+ if(chip==='attn'&&i.rank<2)return false;
+ if(chip==='due'&&!(u.status==='Active'&&diffDays(i.next,X.t)<=7))return false;
+ if(['Faulty','Spare','Under Refilling','Missing'].includes(chip)&&u.status!==chip)return false;
+ if(q){const hay=[u.tag,u.loc,u.floor,u.serial,i.ag.name,clientName(u.clientId),siteName(u.siteId)].join(' ').toLowerCase();if(!hay.includes(q))return false;}
+ return true;
+}
+const regList=()=>scopeUnits().filter(u=>regMatch(u,reg.chip,reg.q.trim().toLowerCase())).sort(sortRoute);
+function regRows(list){
+ if(!list.length)return `<tr><td colspan="7" class="empty">No extinguishers match these filters.</td></tr>`;
+ return list.map(u=>{const i=X.info[u.id];return `<tr class="go" data-act="open-unit" data-id="${u.id}"><td><span class="mono">${esc(u.tag)}</span></td><td>${esc(u.floor)} · ${esc(u.loc)}<br><span class="small muted">${esc(clientName(u.clientId))} · ${esc(siteName(u.siteId))}</span></td><td>${esc(i.ag.name)}<br><span class="small muted">${esc(u.capacity||'')}</span></td><td>${pill(i.h)}</td><td>${i.lastDate?fmt(i.lastDate):'Never'}</td><td>${u.status==='Active'?fmt(i.next):'—'}</td><td>${i.hydroDue?fmt(i.hydroDue):'—'}</td></tr>`;}).join('');
+}
+PAGES.units=function(){
+ if(!state.clients.length)return `<div class="ph"><div><h1>Register</h1></div></div>`+welcome();
+ const base=scopeUnits(),list=regList();
+ const cc=c=>base.filter(u=>regMatch(u,c,'')).length;
+ return `<div class="ph"><div><h1>Extinguisher register</h1><p><span id="reg-count">${plural(list.length,'unit')}</span> shown${scope.client?' for '+esc(clientName(scope.client)):''}.</p></div>
+  <div class="actions"><button class="btn" data-act="labels-open">${ico('qr',18)} QR labels</button><button class="btn" data-act="reg-csv">Export CSV</button><button class="btn" data-act="import-open" data-client="${scope.client}">Import CSV</button><button class="btn primary" data-act="unit-new" data-client="${scope.client}">${ico('plus',18)} Add extinguisher</button></div></div>
+  <div class="actions" style="margin-bottom:12px"><input type="search" id="reg-q" data-in="reg-q" placeholder="Search tag, location, serial" value="${esc(reg.q)}" style="max-width:300px" aria-label="Search register"><select data-ch="reg-type" style="max-width:230px" aria-label="Type filter"><option value="">All types</option>${Object.keys(AGENTS).map(k=>`<option value="${k}"${reg.type===k?' selected':''}>${esc(AGENTS[k].name)}</option>`).join('')}</select></div>
+  <div class="chips" style="margin-bottom:12px">${CHIPS.map(c=>`<button class="chip ${reg.chip===c[0]?'on':''}" data-act="reg-chip" data-v="${c[0]}">${c[1]}<b>${cc(c[0])}</b></button>`).join('')}</div>
+  <div class="tw"><table><thead><tr><th>Tag</th><th>Location</th><th>Type</th><th>Status</th><th>Last checked</th><th>Next due</th><th>Hydro test due</th></tr></thead><tbody id="reg-body">${regRows(list)}</tbody></table></div>`;
+};
+IN['reg-q']=el=>{reg.q=el.value;const l=regList();$('#reg-body').innerHTML=regRows(l);$('#reg-count').textContent=plural(l.length,'unit');};
+CH['reg-type']=el=>{reg.type=el.value;render();};
+ACT['reg-chip']=el=>{reg.chip=el.dataset.v;render();};
+ACT['reg-attention']=()=>{reg.chip='attn';reg.q='';go('units');};
+ACT['reg-csv']=()=>{
+ const rows=[['Tag','Client','Site','Floor','Location ID','Risk','Type','Capacity','Make','Serial','Manufactured','Purchased','Warranty end','Status','Last inspected','Next due','Last service','Hydro test due','BIS mark']];
+ regList().forEach(u=>{const i=X.info[u.id];rows.push([u.tag,clientName(u.clientId),siteName(u.siteId),u.floor,u.loc,i.rk.name,i.ag.name,u.capacity,u.make,u.serial,u.mfgDate,u.purchase,u.wEnd,u.status,i.lastDate||'',u.status==='Active'?i.next:'',u.lastService||'',i.hydroDue||'',u.bis?'Yes':'No']);});
+ saveFile('extinguisher-register-'+today()+'.csv',toCSV(rows),'text/csv');
+};
+
+/* ================= unit form ================= */
+function unitForm(u,clientId){
+ if(!state.clients.length){toast('Add a client first','bad');return;}
+ const isNew=!u;
+ const cid=(u&&u.clientId)||(clientId&&X.client[clientId]?clientId:(scope.client||state.clients[0].id));
+ const sitesOf=c=>state.sites.filter(s=>s.clientId===c);
+ if(!sitesOf(cid).length){toast('Add a site for '+clientName(cid)+' first','bad');go('client',{id:cid});return;}
+ const base=u||{clientId:cid,siteId:(scope.site&&X.site[scope.site]&&X.site[scope.site].clientId===cid?scope.site:sitesOf(cid)[0].id),status:'Active',type:'abc',risk:'general',bis:true,purchase:today(),mfgDate:today().slice(0,7),capacity:'6 kg'};
+ const fields=[
+  {k:'clientId',l:'Client',t:'select',o:state.clients.map(c=>[c.id,c.name])},
+  {k:'siteId',l:'Site',t:'select',o:sitesOf(base.clientId).map(s=>[s.id,s.name])},
+  {k:'floor',l:'Floor',list:'fl-list',req:1},{k:'loc',l:'Device location ID',req:1,ph:'e.g. Lift lobby, pillar C4'},
+  {k:'risk',l:'Risk type at location',t:'select',o:Object.keys(RISKS).map(k=>[k,RISKS[k].name])},
+  {k:'type',l:'Extinguisher type',t:'select',o:Object.keys(AGENTS).map(k=>[k,AGENTS[k].name])},
+  {k:'capacity',l:'Capacity',list:'cap-list',ph:'e.g. 6 kg'},{k:'make',l:'Make or model'},
+  {k:'serial',l:'Serial number'},{k:'mfgDate',l:'Manufactured',t:'month',h:'Drives the hydrostatic test due date'},
+  {k:'purchase',l:'Date of purchase',t:'date'},{k:'lastHydro',l:'Last hydrostatic test',t:'date'},
+  {k:'wStart',l:'Warranty start',t:'date'},{k:'wEnd',l:'Warranty end',t:'date'},
+  {k:'lastService',l:'Last service or refill',t:'date'},{k:'status',l:'Status',t:'select',o:STATUSES},
+  {k:'expReturn',l:'Expected return (if refilling)',t:'date'},
+  isNew?{k:'qty',l:'Quantity to create',t:'number',min:1,step:1,def:1,h:'Creates several identical units with new tags'}:{k:'tag',l:'Tag',req:1},
+  {k:'bis',l:'BIS (ISI) mark confirmed on the body',t:'checkbox',span:1},
+  {k:'notes',l:'Notes',t:'textarea',span:1,rows:2}];
+ const flOpts=sid=>{const s=X.site[sid];return (s?s.floors:[]).map(f=>`<option value="${esc(f)}">`).join('');};
+ const capOpts=t=>(AGENTS[t]||AGENTS.abc).caps.map(c=>`<option value="${esc(c)}">`).join('');
+ formDialog({title:isNew?'Add extinguisher':'Edit '+u.tag,fields,values:Object.assign({qty:1},base),extra:`<datalist id="fl-list">${flOpts(base.siteId)}</datalist><datalist id="cap-list">${capOpts(base.type)}</datalist>`,
+  onMount:(form)=>{
+   form.elements.clientId.onchange=()=>{const ss=sitesOf(form.elements.clientId.value);form.elements.siteId.innerHTML=ss.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');$('#fl-list').innerHTML=flOpts(form.elements.siteId.value);};
+   form.elements.siteId.onchange=()=>{$('#fl-list').innerHTML=flOpts(form.elements.siteId.value);};
+   form.elements.type.onchange=()=>{$('#cap-list').innerHTML=capOpts(form.elements.type.value);};
+  },
+  onSubmit:v=>{
+   if(!v.siteId){toast('Choose a site','bad');return false;}
+   if(v.status==='Under Refilling'&&!v.expReturn)v.expReturn=addDays(today(),7);
+   const s=X.site[v.siteId];if(s&&v.floor&&!s.floors.includes(v.floor))s.floors.push(v.floor);
+   if(isNew){const n=Math.max(1,Math.min(200,Math.floor(v.qty)||1));let first=null;
+    for(let k=0;k<n;k++){const o=Object.assign({},v);delete o.qty;o.id=uid('u');o.tag=nextTag();o.created=today();o.pos=null;if(n>1&&o.serial)o.serial='';state.units.push(o);first=first||o;}
+    save();if(n===1)go('unit',{id:first.id});else{reg.chip='';go('units');}toast(plural(n,'extinguisher')+' added','ok');return false;}
+   if(state.units.some(x=>x!==u&&x.tag.toLowerCase()===v.tag.toLowerCase())){toast('Another unit already uses that tag','bad');return false;}
+   if(u.siteId!==v.siteId||u.floor!==v.floor)u.pos=null;
+   Object.assign(u,v);save();render();toast('Extinguisher updated','ok');}});
+}
+ACT['unit-new']=el=>unitForm(null,el.dataset.client||'');
+ACT['unit-edit']=el=>unitForm(state.units.find(u=>u.id===el.dataset.id));
+ACT['unit-del']=el=>{const u=state.units.find(x=>x.id===el.dataset.id);confirmBox(`Delete <b>${esc(u.tag)}</b> and its inspection history?`,'Delete',()=>{state.units=state.units.filter(x=>x!==u);state.inspections=state.inspections.filter(i=>i.unitId!==u.id);save();go('units');toast('Deleted');},true);};
+
+/* ================= unit detail ================= */
+PAGES.unit=function(p){
+ const u=state.units.find(x=>x.id===p.id);if(!u)return `<div class="card empty"><h3>Extinguisher not found</h3><button class="btn" data-act="go" data-v="units">Back to register</button></div>`;
+ const i=X.info[u.id],hist=state.inspections.filter(x=>x.unitId===u.id).sort((a,b)=>b.at.localeCompare(a.at));
+ const wst=u.wEnd?(diffDays(u.wEnd,X.t)<0?'Expired '+fmt(u.wEnd):'Until '+fmt(u.wEnd)):'—';
+ const flags=i.flags.slice().sort((a,b)=>SEVRANK[b.sev]-SEVRANK[a.sev]);
+ return `<div class="crumb"><button data-act="go" data-v="units">Register</button> / <span class="mono">${esc(u.tag)}</span></div>
+ <div class="ph"><div><h1><span class="mono" style="font-size:.8em">${esc(u.tag)}</span> ${pill(i.h)}</h1><p>${esc(clientName(u.clientId))} · ${esc(siteName(u.siteId))} · ${esc(u.floor)} · ${esc(u.loc)}</p></div>
+  <div class="actions"><button class="btn primary" data-act="insp-start" data-id="${u.id}">${ico('inspect',18)} Inspect now</button><button class="btn" data-act="unit-status" data-id="${u.id}">Change status</button><button class="btn" data-act="unit-edit" data-id="${u.id}">Edit</button><button class="btn" data-act="labels-one" data-id="${u.id}">${ico('qr',18)} Label</button></div></div>
+ <div class="grid g21" style="margin-bottom:16px"><div class="card"><h3>Details</h3><dl class="facts">
+  <div><dt>Type</dt><dd>${esc(i.ag.name)} <span class="chips" style="display:inline-flex;margin-left:4px">${clsChips(i.ag)}</span></dd></div><div><dt>Capacity</dt><dd>${esc(u.capacity||'—')}</dd></div><div><dt>Risk at location</dt><dd>${esc(i.rk.name)}</dd></div>
+  <div><dt>Make or model</dt><dd>${esc(u.make||'—')}</dd></div><div><dt>Serial</dt><dd class="mono">${esc(u.serial||'—')}</dd></div><div><dt>Manufactured</dt><dd>${u.mfgDate?fmt(u.mfgDate+'-01').slice(3):'—'}</dd></div>
+  <div><dt>Purchased</dt><dd>${fmt(u.purchase)}</dd></div><div><dt>Warranty</dt><dd>${wst}</dd></div><div><dt>BIS (ISI) mark</dt><dd>${u.bis?'Confirmed':'Not confirmed'}</dd></div>
+  <div><dt>Last inspected</dt><dd>${i.lastDate?fmt(i.lastDate)+'<br><span class="small muted">by '+esc(i.last.by)+'</span>':'Never'}</dd></div><div><dt>Next inspection</dt><dd>${u.status==='Active'?fmt(i.next):'—'}</dd></div><div><dt>Frequency</dt><dd>${esc((FREQS.find(f=>f[0]===i.freq)||[0,'Every '+i.freq+' days'])[1])}</dd></div>
+  <div><dt>Last service or refill</dt><dd>${fmt(u.lastService)}</dd></div><div><dt>Service due</dt><dd>${fmt(i.serviceDue)}</dd></div><div><dt>Hydro test due</dt><dd>${fmt(i.hydroDue)}</dd></div>
+  ${u.status==='Under Refilling'?`<div><dt>Expected return</dt><dd>${fmt(u.expReturn)}</dd></div>`:''}</dl>${u.notes?`<p class="small muted" style="margin-top:12px">${esc(u.notes)}</p>`:''}</div>
+  <div class="grid" style="align-content:start"><div class="card"><h3>Findings</h3>${flags.length?`<ul class="flags">${flags.map(f=>`<li>${sevTag(f.sev)}<span>${esc(f.text)}</span></li>`).join('')}</ul>`:'<p class="muted">No open findings.</p>'}</div>
+  <div class="card" style="text-align:center"><h3 style="justify-content:center">Tag QR</h3>${qrSvg(qrText(u),150)}<p class="small muted mono" style="margin-top:6px">${esc(qrText(u))}</p></div></div></div>
+ <div class="card"><div class="ch"><h3>Inspection history</h3><span class="muted small">${plural(hist.length,'record')}</span></div>${hist.length?`<div class="tw" style="border:0"><table><thead><tr><th>Date and time</th><th>Inspector</th><th>Result</th><th>Failed checks</th><th></th></tr></thead><tbody>${hist.map(h=>{const f=Object.keys(h.answers||{}).filter(k=>h.answers[k]==='fail').length;return `<tr class="go" data-act="insp-view" data-id="${h.id}"><td>${fmtDT(h.at)}</td><td>${esc(h.by)}</td><td><span class="pill ${h.outcome==='Pass'?'ok':'bad'}">${h.outcome}</span></td><td class="n">${f}</td><td class="right small muted">${(h.photo||h.hasPhoto)?'Photo':''}</td></tr>`;}).join('')}</tbody></table></div>`:'<p class="muted">No inspections yet.</p>'}
+  <div class="actions" style="margin-top:14px"><button class="btn danger sm" data-act="unit-del" data-id="${u.id}">Delete extinguisher</button></div></div>`;
+};
+ACT['insp-view']=el=>{
+ const h=state.inspections.find(x=>x.id===el.dataset.id),u=state.units.find(x=>x.id===h.unitId);
+ modal(`<div class="dh"><h2>Inspection of ${esc(u?u.tag:'')}</h2><button type="button" class="x" data-act="close" aria-label="Close">×</button></div><div class="dbody"><p class="muted small" style="margin-bottom:10px">${fmtDT(h.at)} · ${esc(h.by)} · <span class="pill ${h.outcome==='Pass'?'ok':'bad'}">${h.outcome}</span></p><div class="cl">${CHECKS.map(c=>{const a=(h.answers||{})[c.k];return a===undefined?'':`<div class="ci ${a==='fail'?'failed':''}"><b>${esc(c.t)}</b><span class="pill ${a==='ok'?'ok':a==='fail'?'bad':'na'}">${a==='ok'?'OK':a==='fail'?'Fail':'N/A'}</span></div>`;}).join('')}</div>${h.remarks?`<p style="margin-top:12px"><b>Remarks</b><br>${esc(h.remarks)}</p>`:''}${h.photo?`<p style="margin-top:12px"><img alt="Inspection photo" src="${h.photo}" style="max-width:100%;border-radius:10px"></p>`:(h.hasPhoto?'<p id="ph-slot" class="muted small" style="margin-top:12px">Loading photo…</p>':'')}</div>`,{wide:true,title:'Inspection'});
+ if(!h.photo&&h.hasPhoto&&CLOUD)lazyPhoto(h);
+};
+ACT['unit-status']=el=>{
+ const u=state.units.find(x=>x.id===el.dataset.id);
+ formDialog({title:'Change status of '+u.tag,wide:false,submit:'Update',fields:[{k:'status',l:'New status',t:'select',o:[['Active','In service'],['Spare','Spare (in store)'],['Faulty','Faulty'],['Under Refilling','Sent for refilling or service'],['Missing','Missing']],def:u.status},{k:'expReturn',l:'Expected return date',t:'date',def:u.expReturn||addDays(today(),7),h:'Used when sent for refilling or service'},{k:'serviced',l:'It came back serviced or refilled today',t:'checkbox',span:1}],values:{status:u.status},
+  onSubmit:v=>{const was=u.status;u.status=v.status;if(v.status==='Under Refilling')u.expReturn=v.expReturn||addDays(today(),7);else u.expReturn='';if(v.serviced||(was==='Under Refilling'&&v.status==='Active'))u.lastService=today();save();render();toast('Status updated','ok');}});
+};
+
+/* ================= import ================= */
+function matchKey(map,val,def){const v=String(val||'').trim().toLowerCase();if(!v)return def;if(map[v])return v;for(const k in map)if(map[k].name.toLowerCase()===v)return k;for(const k in map)if(map[k].name.toLowerCase().includes(v)||v.includes(k))return k;return def;}
+const IMPORT_TEMPLATE='site,floor,location,type,capacity,risk,make,serial,purchase_date\nMain building,Ground,Reception,ABC,6 kg,General,Safex,SN1001,2024-03-15\nMain building,1,Server room,CO2,4.5 kg,Server,Newage,SN1002,2023-11-02';
+ACT['import-open']=el=>{
+ if(!state.clients.length){toast('Add a client first','bad');return;}
+ const cid=el.dataset.client||scope.client||state.clients[0].id;
+ const d=modal(`<div class="dh"><h2>Import extinguishers from CSV</h2><button type="button" class="x" data-act="close" aria-label="Close">×</button></div><div class="dbody"><div class="field"><label for="imp-c">Client</label><select id="imp-c">${state.clients.map(c=>`<option value="${c.id}"${c.id===cid?' selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
+  <p class="small muted" style="margin:12px 0 6px">Paste rows or choose a file. Required columns: <b>site, floor, location, type, capacity</b>. Optional: risk, make, serial, purchase_date (YYYY-MM-DD), status, tag. Missing sites are created.</p>
+  <textarea id="imp-t" rows="8" class="mono" placeholder="Paste CSV here">${esc(IMPORT_TEMPLATE)}</textarea><div class="actions" style="margin-top:8px"><button type="button" class="btn sm" id="imp-f">Choose CSV file</button></div></div>
+  <div class="df"><button type="button" class="btn ghost" data-act="close">Cancel</button><button type="button" class="btn primary" id="imp-go">Import</button></div>`,{wide:true,title:'Import'});
+ $('#imp-f',d).onclick=()=>pickFile('.csv,text/csv,text/plain',f=>{const fr=new FileReader();fr.onload=()=>{$('#imp-t').value=fr.result;};fr.readAsText(f);});
+ $('#imp-go',d).onclick=()=>{
+  const rows=parseCSV($('#imp-t').value);if(rows.length<2){toast('Add a header row and at least one data row','bad');return;}
+  const head=rows[0].map(h=>h.trim().toLowerCase().replace(/[^a-z]/g,''));const col=n=>head.indexOf(n);
+  const need=['site','floor','location','type','capacity'].filter(n=>col(n)<0);if(need.length){toast('Missing column: '+need.join(', '),'bad');return;}
+  const clientId=$('#imp-c').value;let made=0;const newSites=new Set();
+  rows.slice(1).forEach(r=>{const g=n=>col(n)<0?'':(r[col(n)]||'').trim();if(!g('site')&&!g('location'))return;
+   let s=state.sites.find(x=>x.clientId===clientId&&x.name.toLowerCase()===g('site').toLowerCase());
+   if(!s){s={id:uid('s'),clientId,name:g('site')||'Main site',address:'',floors:[]};state.sites.push(s);newSites.add(s.name);}
+   const floor=g('floor')||'Ground';if(!s.floors.includes(floor))s.floors.push(floor);
+   const type=matchKey(AGENTS,g('type'),'abc'),risk=matchKey(RISKS,g('risk'),'general'),st=STATUSES.find(x=>x.toLowerCase()===g('status').toLowerCase())||'Active';
+   let tag=g('tag');if(!tag||state.units.some(u=>u.tag.toLowerCase()===tag.toLowerCase()))tag=nextTag();
+   const pur=/^\d{4}-\d{2}-\d{2}$/.test(g('purchasedate'))?g('purchasedate'):'';
+   state.units.push({id:uid('u'),tag,clientId,siteId:s.id,floor,loc:g('location'),risk,type,capacity:g('capacity'),make:g('make'),serial:g('serial'),mfgDate:pur?pur.slice(0,7):'',purchase:pur,wStart:'',wEnd:'',lastService:'',lastHydro:'',bis:false,status:st,expReturn:st==='Under Refilling'?addDays(today(),7):'',notes:'',created:today(),pos:null});made++;});
+  save();closeModal();reg.chip='';scope.client=clientId;scope.site='';go('units');toast(plural(made,'extinguisher')+' imported','ok');};
+};
+
+/* ================= QR labels ================= */
+function drawLabels(list,page){
+ const cv=document.createElement('canvas');cv.width=1240;cv.height=1754;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,1240,1754);
+ const per=24,slice=list.slice(page*per,page*per+per),cw=386,ch=209;
+ const fit=(t,w)=>{t=String(t||'');while(t.length>3&&x.measureText(t).width>w)t=t.slice(0,-2);return t;};
+ slice.forEach((u,idx)=>{
+  const ox=40+(idx%3)*cw,oy=40+Math.floor(idx/3)*ch;
+  x.strokeStyle='#9aa8ae';x.lineWidth=1;x.setLineDash([6,5]);x.strokeRect(ox+4,oy+4,cw-8,ch-8);x.setLineDash([]);
+  const m=qrMatrix(qrText(u)),n=m.length+4,sz=150,cs=sz/n,qx=ox+14,qy=oy+30;x.fillStyle='#000';
+  for(let r=0;r<m.length;r++)for(let c=0;c<m.length;c++)if(m[r][c])x.fillRect(qx+(c+2)*cs,qy+(r+2)*cs,Math.ceil(cs),Math.ceil(cs));
+  const tx=ox+175,tw=cw-175-14;x.fillStyle='#0D5C66';x.font='700 15px sans-serif';x.fillText('AGNITRACK',tx,oy+34);
+  x.fillStyle='#111';x.font='700 30px monospace';x.fillText(u.tag,tx,oy+72);
+  x.font='500 15px sans-serif';x.fillStyle='#222';x.fillText(fit(clientName(u.clientId),tw),tx,oy+98);
+  x.fillStyle='#444';x.fillText(fit(u.floor+' · '+u.loc,tw),tx,oy+120);
+  x.fillText(fit((AGENTS[u.type]||{}).name+' '+(u.capacity||''),tw),tx,oy+142);
+  x.fillStyle='#777';x.font='500 12px sans-serif';x.fillText('Scan to inspect · BIS: IS 2190',tx,oy+170);
+ });
+ return cv;
+}
+let lblState={list:[],page:0};
+function labelsDialog(list){
+ if(!list.length){toast('No extinguishers to label','bad');return;}
+ lblState={list,page:0};showLabels();
+}
+function showLabels(){
+ const {list,page}=lblState,pages=Math.ceil(list.length/24),cv=drawLabels(list,page);
+ const d=modal(`<div class="dh"><h2>QR labels</h2><button type="button" class="x" data-act="close" aria-label="Close">×</button></div><div class="dbody"><p class="small muted" style="margin-bottom:10px">${plural(list.length,'label')}, 24 per A4 sheet. Print on adhesive sheets and stick one on each extinguisher. Each QR holds the tag only.</p><img class="lbl" alt="Label sheet ${page+1}" src="${cv.toDataURL('image/png')}"><div class="actions" style="margin-top:10px;justify-content:space-between"><span class="small muted">Sheet ${page+1} of ${pages}</span><div class="actions"><button class="btn sm" data-act="lbl-prev" ${page<=0?'disabled':''}>Previous</button><button class="btn sm" data-act="lbl-next" ${page>=pages-1?'disabled':''}>Next</button><button class="btn primary sm" id="lbl-dl">Download PNG</button></div></div></div>`,{wide:true,title:'QR labels'});
+ $('#lbl-dl',d).onclick=()=>cv.toBlob(b=>saveFile('agnitrack-labels-'+(page+1)+'.png',b,'image/png'),'image/png');
+}
+ACT['lbl-prev']=()=>{lblState.page--;showLabels();};
+ACT['lbl-next']=()=>{lblState.page++;showLabels();};
+ACT['labels-open']=()=>labelsDialog(regList());
+ACT['labels-one']=el=>labelsDialog([state.units.find(u=>u.id===el.dataset.id)]);
+
+/* ================= inspect: patrol list ================= */
+let inspQ='';
+const needsCheck=u=>{const i=X.info[u.id];return i.h==='overdue'||i.h==='soon'||(u.status==='Spare'&&i.flags.some(f=>f.code==='overdue'||f.code==='never'));};
+function routeHTML(){
+ const q=inspQ.trim().toLowerCase();
+ let U=scopeUnits().filter(u=>u.status==='Active'||u.status==='Spare');
+ if(q)U=U.filter(u=>[u.tag,u.loc,u.floor,u.serial].join(' ').toLowerCase().includes(q));
+ const due=U.filter(needsCheck).sort(sortRoute),ok=U.filter(u=>!needsCheck(u));
+ const item=u=>{const i=X.info[u.id];const when=i.h==='overdue'?(i.lastDate?'Overdue by '+plural(-diffDays(i.next,X.t),'day'):'Never inspected'):i.h==='soon'?'Due '+inDays(i.next):'Next '+fmt(i.next);
+  return `<button class="ri" data-act="insp-start" data-id="${u.id}"><div><span class="tag">${esc(u.tag)}</span> <span class="small muted">${esc(i.ag.name)} ${esc(u.capacity||'')}</span><div>${esc(u.loc)}</div></div><div style="text-align:right">${pill(i.h)}<div class="small muted">${when}</div></div></button>`;};
+ const grouped=list=>{let out='',last='';list.forEach(u=>{const k=siteName(u.siteId)+' · '+u.floor;if(k!==last){out+=`<div class="fl">${esc(clientName(u.clientId))} · ${esc(k)}</div>`;last=k;}out+=item(u);});return out;};
+ return `<h3 style="margin:6px 0 4px">To inspect <span class="muted" style="font-weight:500">${due.length}</span></h3>${due.length?`<div class="route">${grouped(due)}</div>`:'<div class="card empty"><h3>All caught up</h3><p>Nothing is due in this view.</p></div>'}
+ ${ok.length?`<details class="how" style="margin-top:18px"><summary>Up to date (${ok.length})</summary><div class="route" style="margin-top:8px">${grouped(ok)}</div></details>`:''}`;
+}
+PAGES.inspect=function(){
+ if(!state.clients.length)return `<div class="ph"><div><h1>Inspect</h1></div></div>`+welcome();
+ return `<div class="ph"><div><h1>Inspect</h1><p>Walk the route, floor by floor. Scan a tag or pick a unit.</p></div></div>
+ <div class="actions" style="margin-bottom:8px"><input type="search" id="insp-q" data-in="insp-q" placeholder="Type or scan a tag, then press Enter" value="${esc(inspQ)}" style="flex:1;min-width:200px" aria-label="Find by tag"><button class="btn primary" data-act="scan">${ico('scan',18)} Scan QR photo</button></div>
+ <p class="small muted" style="margin-bottom:8px">A Bluetooth or USB barcode scanner types the tag for you, so the search box works with one. The phone camera button reads a QR from a photo.</p><div id="route">${routeHTML()}</div>`;
+};
+IN['insp-q']=el=>{inspQ=el.value;$('#route').innerHTML=routeHTML();};
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='insp-q'){e.preventDefault();openByCode(e.target.value);}});
+function openByCode(code){
+ let c=String(code||'').trim();if(!c)return;if(/^agni:/i.test(c))c=c.slice(5);
+ const u=state.units.find(x=>x.tag.toLowerCase()===c.toLowerCase())||(()=>{const m=scopeUnits().filter(x=>[x.tag,x.loc,x.serial].join(' ').toLowerCase().includes(c.toLowerCase()));return m.length===1?m[0]:null;})();
+ if(u)startInspect(u.id);else toast('No extinguisher found for "'+c+'"','bad');
+}
+ACT.scan=()=>pickFile('image/*',async f=>{
+ try{if(!window.jsQR)throw new Error('QR reader did not load. Type the tag instead.');
+  const code=await new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=()=>rej(new Error('Could not read the photo'));fr.onload=()=>{const im=new Image();im.onerror=()=>rej(new Error('That file is not an image'));im.onload=()=>{const k=Math.min(1,1100/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height);const r=jsQR(d.data,d.width,d.height,{inversionAttempts:'attemptBoth'});res(r?r.data:null);};im.src=fr.result;};fr.readAsDataURL(f);});
+  if(!code){toast('No QR code found in that photo. Move closer and try again.','bad');return;}
+  openByCode(code);}catch(err){toast(err.message,'bad');}
+},'environment');
+
+/* ================= inspection form ================= */
+let draft=null;
+function startInspect(id){
+ const u=state.units.find(x=>x.id===id),ag=AGENTS[u.type]||AGENTS.abc,ans={};
+ CHECKS.forEach(c=>{ans[c.k]=(c.k==='powder'&&!ag.powder)||(c.k==='gauge'&&!ag.gauge)?'na':null;});
+ draft={unitId:id,ans,remarks:'',photo:null,after:'keep',ret:addDays(today(),7),noPhoto:false};
+ go('inspectForm',{id});
+}
+ACT['insp-start']=el=>startInspect(el.dataset.id);
+function recommended(){const f=Object.keys(draft.ans).filter(k=>draft.ans[k]==='fail');if(!f.length)return 'keep';return f.some(k=>CRIT.has(k))?'Faulty':'keep';}
+PAGES.inspectForm=function(p){
+ const u=state.units.find(x=>x.id===p.id);if(!u||!draft||draft.unitId!==u.id)return `<div class="card empty"><h3>Open an extinguisher to inspect it</h3><button class="btn primary" data-act="go" data-v="inspect">Go to inspect</button></div>`;
+ const i=X.info[u.id];
+ const rows=CHECKS.map(c=>{const a=draft.ans[c.k];return `<div class="ci" data-row="${c.k}"><div><b>${esc(c.t)}</b><small>${esc(c.d)}</small></div><div class="seg" role="group" aria-label="${esc(c.t)}"><button class="ok ${a==='ok'?'on':''}" data-act="ans" data-k="${c.k}" data-v="ok">OK</button><button class="fail ${a==='fail'?'on':''}" data-act="ans" data-k="${c.k}" data-v="fail">Fail</button><button class="na ${a==='na'?'on':''}" data-act="ans" data-k="${c.k}" data-v="na">N/A</button></div></div>`;}).join('');
+ return `<div class="crumb"><button data-act="go" data-v="inspect">Inspect</button> / <span class="mono">${esc(u.tag)}</span></div>
+ <div class="ph"><div><h1><span class="mono" style="font-size:.8em">${esc(u.tag)}</span> ${pill(i.h)}</h1><p>${esc(clientName(u.clientId))} · ${esc(u.floor)} · ${esc(u.loc)}<br>${esc(i.ag.name)} ${esc(u.capacity||'')} <span class="chips" style="display:inline-flex;margin-left:4px">${clsChips(i.ag)}</span></p></div><div class="actions"><button class="btn danger" data-act="insp-missing">Not found at location</button></div></div>
+ <p class="small muted" style="margin-bottom:10px">Date, time and inspector are recorded when you submit. Inspector: <b>${esc(state.settings.inspector||'not set yet')}</b></p>
+ <div class="card" style="margin-bottom:14px"><div class="ch"><h3>Evidence photo</h3></div><div class="photo" id="photo-box">${draft.photo?`<img alt="Inspection photo" src="${draft.photo}">`:''}<div><button class="btn" data-act="photo">${ico('scan',18)} ${draft.photo?'Retake photo':'Take photo with extinguisher'}</button><p class="small muted" style="margin-top:6px">Scan the tag, then photograph the unit in place.</p><label class="chk" style="margin-top:6px"><input type="checkbox" id="nophoto" data-ch="nophoto"${draft.noPhoto?' checked':''}><span class="small">No camera available, submit without a photo</span></label></div></div></div>
+ <div class="actions" style="justify-content:space-between;margin:14px 0 8px"><h3>Physical checks <span class="muted" style="font-weight:500" id="ansn"></span></h3><button class="btn sm" data-act="all-ok">Mark all unanswered OK</button></div>
+ <div class="cl">${rows}</div>
+ <div class="card" style="margin-top:14px"><div class="grid g2"><div class="field"><label for="remarks">Remarks</label><textarea id="remarks" rows="3" data-in="remarks" placeholder="Anything the supervisor should know">${esc(draft.remarks)}</textarea></div>
+ <div class="field"><label for="after">After this inspection the unit is</label><select id="after" data-ch="after"><option value="keep">Left in service</option><option value="Faulty">Marked faulty</option><option value="Under Refilling">Sent for refilling or service</option><option value="Missing">Missing</option></select><div id="retbox" style="display:none;margin-top:8px"><label for="ret" class="small">Expected return</label><input type="date" id="ret" data-ch="ret" value="${esc(draft.ret)}"></div><small id="recnote"></small></div></div></div>
+ <div class="sticky-save"><span id="resline" class="muted"></span><div class="actions"><button class="btn ghost" data-act="go" data-v="inspect">Cancel</button><button class="btn primary big" data-act="insp-submit">Submit inspection</button></div></div>`;
+};
+function updateInspUI(){
+ const total=CHECKS.length,done=Object.values(draft.ans).filter(Boolean).length,fails=Object.keys(draft.ans).filter(k=>draft.ans[k]==='fail');
+ const n=$('#ansn');if(n)n.textContent=done+' of '+total+' answered';
+ $$('.ci[data-row]').forEach(r=>r.classList.toggle('failed',draft.ans[r.dataset.row]==='fail'));
+ const rec=recommended(),sel=$('#after');
+ if(sel&&!draft.touched){draft.after=rec;sel.value=rec;}
+ if(sel)sel.value=draft.after;
+ const rb=$('#retbox');if(rb)rb.style.display=draft.after==='Under Refilling'?'block':'none';
+ const rn=$('#recnote');if(rn)rn.textContent=fails.length?(rec==='Faulty'?'A critical check failed, so marking it faulty is recommended.':'Only minor checks failed. The unit can stay in service.'):'';
+ const rl=$('#resline');if(rl)rl.innerHTML=fails.length?`<b style="color:var(--bad)">Result: Fail</b> · ${plural(fails.length,'failed check')}`:(done===total?'<b style="color:var(--ok)">Result: Pass</b>':'');
+}
+POST.inspectForm=()=>{if(draft)updateInspUI();};
+ACT.ans=el=>{const k=el.dataset.k;draft.ans[k]=el.dataset.v;$$('[data-k="'+k+'"]').forEach(b=>b.classList.toggle('on',b===el));updateInspUI();};
+ACT['all-ok']=()=>{Object.keys(draft.ans).forEach(k=>{if(!draft.ans[k])draft.ans[k]='ok';});$$('.ci[data-row]').forEach(r=>{const k=r.dataset.row;$$('[data-k="'+k+'"]',r).forEach(b=>b.classList.toggle('on',b.dataset.v===draft.ans[k]));});updateInspUI();};
+IN.remarks=el=>{draft.remarks=el.value;};
+CH.after=el=>{draft.after=el.value;draft.touched=true;updateInspUI();};
+CH.ret=el=>{draft.ret=el.value;};
+CH.nophoto=el=>{draft.noPhoto=el.checked;};
+ACT.photo=()=>pickFile('image/*',async f=>{try{draft.photo=await readImage(f,560,.6,'image/jpeg');const b=$('#photo-box');const img=b.querySelector('img');if(img)img.src=draft.photo;else b.insertAdjacentHTML('afterbegin',`<img alt="Inspection photo" src="${draft.photo}">`);b.querySelector('.btn').lastChild.textContent=' Retake photo';draft.noPhoto=false;const c=$('#nophoto');if(c)c.checked=false;}catch(err){toast(err.message,'bad');}},'environment');
+function ensureInspector(cb){
+ if(state.settings.inspector)return cb();
+ formDialog({title:'Who is inspecting?',wide:false,submit:'Continue',fields:[{k:'name',l:'Your name',req:1,span:1,h:'Saved on each inspection record. Change it later in Settings.'}],values:{},onSubmit:v=>{state.settings.inspector=v.name;save();setTimeout(cb,0);}});
+}
+function finishInspect(rec,u,after){
+ state.inspections.push(rec);
+ if(after!=='keep'){u.status=after;if(after==='Under Refilling')u.expReturn=draft.ret||addDays(today(),7);else u.expReturn='';}
+ save();draft=null;go('inspect');toast(u.tag+' recorded as '+rec.outcome.toLowerCase(),rec.outcome==='Pass'?'ok':'');
+}
+ACT['insp-submit']=()=>{
+ const u=state.units.find(x=>x.id===draft.unitId),un=Object.keys(draft.ans).filter(k=>!draft.ans[k]);
+ if(un.length){toast(un.length+' check'+(un.length===1?'':'s')+' still unanswered','bad');const r=$('[data-row="'+un[0]+'"]');if(r)r.scrollIntoView({block:'center',behavior:'smooth'});return;}
+ if(!draft.photo&&!draft.noPhoto){toast('Add the evidence photo, or tick the box if there is no camera','bad');return;}
+ ensureInspector(()=>{const fails=Object.keys(draft.ans).filter(k=>draft.ans[k]==='fail');
+  finishInspect({id:uid('i'),unitId:u.id,at:new Date().toISOString(),date:today(),by:state.settings.inspector,answers:Object.assign({},draft.ans),remarks:draft.remarks.trim(),photo:draft.photo,outcome:fails.length?'Fail':'Pass',setStatus:draft.after==='keep'?u.status:draft.after},u,draft.after);});
+};
+ACT['insp-missing']=()=>{
+ const u=state.units.find(x=>x.id===draft.unitId);
+ confirmBox('Record <b>'+esc(u.tag)+'</b> as missing from <b>'+esc(u.loc)+'</b>? The location will show as unprotected until a replacement is placed.','Mark missing',()=>ensureInspector(()=>finishInspect({id:uid('i'),unitId:u.id,at:new Date().toISOString(),date:today(),by:state.settings.inspector,answers:{},remarks:'Not found at its location',photo:null,outcome:'Fail',setStatus:'Missing'},u,'Missing')),true);
+};
+/* ================= floor map ================= */
+const mapSel={siteId:'',floor:'',placing:'',sel:''};
+const pinNo=u=>{const m=u.tag.match(/\d+$/);return m?m[0].replace(/^0+(?=\d)/,''):u.tag.slice(-3);};
+PAGES.map=function(){
+ if(!state.clients.length)return `<div class="ph"><div><h1>Floor map</h1></div></div>`+welcome();
+ const sites=state.sites.filter(s=>(!scope.client||s.clientId===scope.client)&&(!scope.site||s.id===scope.site));
+ if(!sites.length)return `<div class="ph"><div><h1>Floor map</h1></div></div><div class="card empty"><h3>No site in this view</h3><p>Add a site with its floors to a client, then place extinguishers on the floor plan.</p><div class="actions"><button class="btn primary" data-act="go" data-v="clients">Go to clients</button></div></div>`;
+ if(!sites.find(s=>s.id===mapSel.siteId)){mapSel.siteId=sites[0].id;mapSel.floor='';mapSel.placing='';mapSel.sel='';}
+ const s=X.site[mapSel.siteId];if(!s.floors.includes(mapSel.floor)){mapSel.floor=s.floors[0];mapSel.placing='';mapSel.sel='';}
+ const pk=s.id+'|'+mapSel.floor,plan=state.plans[pk];
+ const units=state.units.filter(u=>u.siteId===s.id&&u.floor===mapSel.floor).sort(sortRoute);
+ const placed=units.filter(u=>u.pos),selU=units.find(u=>u.id===mapSel.sel);
+ const pins=placed.map(u=>`<button class="pin ${X.info[u.id].h} ${mapSel.sel===u.id?'sel':''}" style="left:${(u.pos.x*100).toFixed(2)}%;top:${(u.pos.y*100).toFixed(2)}%" data-act="pin" data-id="${u.id}" aria-label="${esc(u.tag)}, ${esc(HEALTH[X.info[u.id].h][0])}">${esc(pinNo(u))}</button>`).join('');
+ const pl=mapSel.placing?state.units.find(u=>u.id===mapSel.placing):null;
+ const info=selU?(()=>{const i=X.info[selU.id];return `<div class="card" style="margin-bottom:12px"><div class="ch"><h3><span class="mono">${esc(selU.tag)}</span></h3>${pill(i.h)}</div><p>${esc(selU.loc)}<br><span class="muted small">${esc(i.ag.name)} ${esc(selU.capacity||'')}</span></p><dl class="facts" style="grid-template-columns:1fr 1fr;margin:10px 0"><div><dt>Last inspection</dt><dd>${i.lastDate?fmt(i.lastDate):'Never'}</dd></div><div><dt>Inspector</dt><dd>${i.last?esc(i.last.by):'—'}</dd></div><div><dt>Next due</dt><dd>${selU.status==='Active'?fmt(i.next):'—'}</dd></div><div><dt>Floor</dt><dd>${esc(selU.floor)}</dd></div></dl><div class="actions"><button class="btn sm primary" data-act="insp-start" data-id="${selU.id}">Inspect</button><button class="btn sm" data-act="open-unit" data-id="${selU.id}">Open</button><button class="btn sm" data-act="map-unplace" data-id="${selU.id}">Remove pin</button></div></div>`;})():'';
+ const legend=[['ok','In order'],['soon','Due soon'],['overdue','Overdue'],['faulty','Faulty or missing'],['refilling','Refilling'],['spare','Spare']].map(l=>`<span style="--c:${HCOLOR[l[0]]}">${l[1]}</span>`).join('');
+ return `<div class="ph"><div><h1>Floor map</h1><p>Pins show live status. Pick a floor, upload its plan, then place each extinguisher.</p></div><div class="actions"><button class="btn" data-act="plan-up">${plan?'Replace floor plan':'Upload floor plan'}</button>${plan?`<button class="btn" data-act="plan-del">Remove plan</button>`:''}</div></div>
+ <div class="actions" style="margin-bottom:12px"><select data-ch="map-site" aria-label="Site">${sites.map(x=>`<option value="${x.id}"${x.id===s.id?' selected':''}>${esc(clientName(x.clientId))} · ${esc(x.name)}</option>`).join('')}</select><div class="chips">${s.floors.map(f=>`<button class="chip ${f===mapSel.floor?'on':''}" data-act="map-floor" data-v="${esc(f)}">${esc(f)}<b>${state.units.filter(u=>u.siteId===s.id&&u.floor===f).length}</b></button>`).join('')}</div></div>
+ ${pl?`<div class="banner" style="margin:0 0 12px" role="status">Click on the floor plan to place <b class="mono">${esc(pl.tag)}</b>. <button class="btn sm" data-act="map-cancel" style="margin-left:8px">Cancel</button></div>`:''}
+ <div class="grid g21"><div><div class="mapbox ${plan?'':'grid'} ${pl?'placing':''}" id="mapbox" data-act="map-click">${plan?`<img alt="Floor plan of ${esc(mapSel.floor)}" src="${plan.img}" draggable="false">`:''}${pins}</div><div class="legend">${legend}</div>${plan?'':'<p class="small muted" style="margin-top:8px">No floor plan uploaded for this floor yet. You can still place pins on the blank grid.</p>'}</div>
+ <div>${info}<div class="card"><div class="ch"><h3>Units on ${esc(mapSel.floor)}</h3><span class="muted small">${placed.length} of ${units.length} placed</span></div>${units.length?`<div class="route">${units.map(u=>`<div class="ri" style="cursor:default;padding:8px 10px"><div><span class="mono small">${esc(u.tag)}</span> ${pill(X.info[u.id].h)}<div class="small">${esc(u.loc)}</div></div><button class="btn sm" data-act="map-place" data-id="${u.id}">${u.pos?'Move':'Place'}</button></div>`).join('')}</div>`:'<p class="muted">No extinguishers registered on this floor.</p>'}</div></div></div>`;
+};
+CH['map-site']=el=>{mapSel.siteId=el.value;mapSel.floor='';mapSel.placing='';mapSel.sel='';render();};
+ACT['map-floor']=el=>{mapSel.floor=el.dataset.v;mapSel.placing='';mapSel.sel='';render();};
+ACT['map-place']=el=>{mapSel.placing=el.dataset.id;mapSel.sel='';render();const m=$('#mapbox');if(m)m.scrollIntoView({block:'nearest',behavior:'smooth'});};
+ACT['map-cancel']=()=>{mapSel.placing='';render();};
+ACT.pin=el=>{mapSel.sel=el.dataset.id;mapSel.placing='';render();};
+ACT['map-unplace']=el=>{const u=state.units.find(x=>x.id===el.dataset.id);u.pos=null;mapSel.sel='';save();render();};
+ACT['map-click']=(el,e)=>{
+ if(!mapSel.placing){if(mapSel.sel){mapSel.sel='';render();}return;}
+ const r=el.getBoundingClientRect(),u=state.units.find(x=>x.id===mapSel.placing);if(!u||!r.width)return;
+ u.pos={x:Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),y:Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))};
+ mapSel.sel=u.id;mapSel.placing='';save();render();toast(u.tag+' placed','ok');
+};
+ACT['plan-up']=()=>pickFile('image/*',async f=>{try{state.plans[mapSel.siteId+'|'+mapSel.floor]={img:await readImage(f,1400,.72,'image/jpeg')};save();render();toast('Floor plan saved','ok');}catch(err){toast(err.message,'bad');}});
+ACT['plan-del']=()=>{delete state.plans[mapSel.siteId+'|'+mapSel.floor];save();render();};
+
+/* ================= reports ================= */
+const rep={notes:''};
+function reportModel(){
+ const c=X.client[scope.client],site=scope.site?X.site[scope.site]:null,U=scopeUnits().sort(sortRoute),inf=u=>X.info[u.id];
+ const dep=U.filter(u=>u.status!=='Spare'),comp=dep.filter(u=>inf(u).compliant).length,score=dep.length?Math.round(comp/dep.length*100):0;
+ const F=[];
+ U.forEach(u=>inf(u).flags.forEach(f=>F.push({sev:f.sev,code:f.code,tag:u.tag,where:u.floor+' · '+u.loc,text:f.text})));
+ X.unprot.filter(g=>g.units.some(inScope)).forEach(g=>{const u=g.units[0];F.push({sev:'crit',code:'unprot',tag:'',where:u.floor+' · '+u.loc,text:'Location has no working extinguisher'});});
+ const k=X.contract[c.id];
+ if(!k)F.push({sev:'major',code:'amc',tag:'',where:'Contract',text:'No annual maintenance contract recorded'});
+ else{const d=diffDays(k.end,X.t);if(d<0)F.push({sev:'major',code:'amc',tag:'',where:'Contract',text:'AMC with '+k.agency+' expired on '+fmt(k.end)});else if(d<=60)F.push({sev:'minor',code:'amc',tag:'',where:'Contract',text:'AMC with '+k.agency+' ends '+fmt(k.end)+' ('+inDays(k.end)+')'});}
+ state.sites.filter(s=>s.clientId===c.id&&(!site||s.id===site.id)).forEach(s=>s.floors.forEach(fl=>{if(!state.units.some(u=>u.siteId===s.id&&u.floor===fl&&u.status!=='Spare'))F.push({sev:'minor',code:'floor',tag:'',where:s.name+' · '+fl,text:'No extinguisher registered on this floor. Confirm whether it needs coverage'});}));
+ F.sort((a,b)=>SEVRANK[b.sev]-SEVRANK[a.sev]||String(a.tag).localeCompare(String(b.tag)));
+ const n=code=>F.filter(f=>f.code===code).length;const R=[];
+ const bad=n('faulty')+n('missing');if(bad)R.push([n('faulty')?`Repair or replace ${plural(n('faulty'),'faulty unit')}`:'',n('missing')?`locate or replace ${plural(n('missing'),'missing unit')}`:''].filter(Boolean).join(' and ')+'. Put spares in place meanwhile.');
+ if(n('unprot'))R.push(`Restore cover at ${plural(n('unprot'),'unprotected location')} first.`);
+ if(n('overdue')+n('never'))R.push(`Complete ${plural(n('overdue')+n('never'),'overdue inspection')} and keep the monthly patrol on schedule.`);
+ if(n('hydro'))R.push(`Send ${plural(n('hydro'),'unit')} for hydrostatic pressure testing, or replace them.`);
+ if(n('service'))R.push(`Complete annual maintenance on ${plural(n('service'),'unit')}.`);
+ if(n('mismatch'))R.push(`Replace or relocate ${plural(n('mismatch'),'unit')} that are not rated for the fire class of their location.`);
+ if(n('refill-late'))R.push(`Chase ${plural(n('refill-late'),'unit')} that are late back from refilling.`);
+ if(n('amc'))R.push('Renew or put in place the annual maintenance contract.');
+ if(n('bis')+n('nodate'))R.push('Photograph BIS marks and record manufacture dates so every unit can be traced.');
+ if(!R.length)R.push('No corrective action needed. Continue the inspection routine.');
+ const st=c.state||'';
+ const REG=['IS 2190: selection, installation and maintenance of first-aid fire extinguishers. BIS lists a 2024 revision of the 2010 edition, so follow the edition your fire authority applies.','IS 15683:2018: portable fire extinguishers, performance and construction.','National Building Code of India 2016, Part 4: Fire and Life Safety.'];
+ REG.push(st==='Maharashtra'?'Maharashtra Fire Prevention and Life Safety Measures Act, 2006: the owner or occupier submits a Form B certificate issued by a licensed agency twice a year, in January and July.':'Confirm the fire NOC and periodic certificate requirements for '+(st||'the state')+' with the local fire authority.');
+ return{c,site,U,dep,score,F,R,REG,counts:{crit:F.filter(f=>f.sev==='crit').length,major:F.filter(f=>f.sev==='major').length,minor:F.filter(f=>f.sev==='minor').length},ins:state.inspections.filter(i=>U.some(u=>u.id===i.unitId)).sort((a,b)=>b.at.localeCompare(a.at)).slice(0,25),k,date:today()};
+}
+function reportHTML(m,edit){
+ const S=state.settings,e=esc,failNames=i=>Object.keys(i.answers||{}).filter(k=>i.answers[k]==='fail').map(k=>(CHECKS.find(c=>c.k===k)||{t:k}).t).join('; ');
+ return `<div class="rp"><div style="display:flex;justify-content:space-between;gap:16px;align-items:flex-start"><div><div style="font:600 12px sans-serif;text-transform:uppercase;letter-spacing:.08em;color:#566870">Fire extinguisher audit report</div><h1>${e(m.c.name)}</h1><div class="small" style="color:#566870">${e(m.site?m.site.name:'All sites')} · ${e(m.c.city||'')}${m.c.state?', '+e(m.c.state):''}</div></div>${m.c.logo?`<img alt="" src="${e(m.c.logo)}" style="max-height:64px;max-width:160px;object-fit:contain">`:''}</div>
+ <div class="meta" style="margin-top:14px"><div><b>Audit date:</b> ${fmt(m.date)}</div><div><b>Audited by:</b> ${e(S.inspector||'—')}${S.org?', '+e(S.org):''}</div><div><b>Client contact:</b> ${e(m.c.contact||'—')} ${e(m.c.phone||'')}</div><div><b>Address:</b> ${e(m.c.address||'—')}</div></div>
+ <div class="sums"><div><b>${m.U.length}</b><span>Extinguishers</span></div><div><b>${m.score}%</b><span>Compliant (excl. spares)</span></div><div><b>${m.counts.crit}</b><span>Critical findings</span></div><div><b>${m.counts.major}</b><span>Major findings</span></div></div>
+ <h2>Recommended actions</h2><ul>${m.R.map(r=>`<li>${e(r)}</li>`).join('')}</ul>
+ <h2>Findings (${m.F.length})</h2>${m.F.length?`<table><thead><tr><th>Severity</th><th>Tag</th><th>Location</th><th>Finding</th></tr></thead><tbody>${m.F.map(f=>`<tr><td><span class="s ${f.sev}">${f.sev==='crit'?'Critical':f.sev==='major'?'Major':'Minor'}</span></td><td>${e(f.tag)}</td><td>${e(f.where)}</td><td>${e(f.text)}</td></tr>`).join('')}</tbody></table>`:'<p>No findings.</p>'}
+ <h2>Extinguisher register</h2><table><thead><tr><th>Tag</th><th>Floor · location</th><th>Type</th><th>Status</th><th>Last checked</th><th>Next due</th><th>Hydro due</th></tr></thead><tbody>${m.U.map(u=>{const i=X.info[u.id];return `<tr><td>${e(u.tag)}</td><td>${e(u.floor)} · ${e(u.loc)}</td><td>${e(i.ag.name)} ${e(u.capacity||'')}</td><td>${HEALTH[i.h][0]}</td><td>${i.lastDate?fmt(i.lastDate):'Never'}</td><td>${u.status==='Active'?fmt(i.next):'—'}</td><td>${i.hydroDue?fmt(i.hydroDue):'—'}</td></tr>`;}).join('')}</tbody></table>
+ <h2>Recent inspections</h2>${m.ins.length?`<table><thead><tr><th>Date</th><th>Tag</th><th>Inspector</th><th>Result</th><th>Failed checks</th></tr></thead><tbody>${m.ins.map(i=>{const u=state.units.find(x=>x.id===i.unitId);return `<tr><td>${fmtDT(i.at)}</td><td>${e(u?u.tag:'')}</td><td>${e(i.by)}</td><td>${i.outcome}</td><td>${e(failNames(i))||'—'}</td></tr>`;}).join('')}</tbody></table>`:'<p>No inspections recorded yet.</p>'}
+ <h2>Maintenance contract</h2>${m.k?`<p>${e(m.k.agency)}, ${fmt(m.k.start)} to ${fmt(m.k.end)}, service ${e(m.k.freq.toLowerCase())}. ${e(m.k.p1||'')} ${e(m.k.m1||'')}</p>${m.k.clauses?`<p>Special clauses: ${e(m.k.clauses)}</p>`:''}`:'<p>No contract recorded.</p>'}
+ <h2>Standards and regulations</h2><ul>${m.REG.map(r=>`<li>${e(r)}</li>`).join('')}</ul><p class="small" style="margin-top:8px;color:#566870">Intervals used in this report: inspection every ${m.c.inspectDays||S.inspectDays} days, annual maintenance every ${S.maintDays} days, hydrostatic test every ${S.hydroStd} years (${S.hydroLong} years for CO₂ and clean agent). They are configurable defaults. Confirm them against the standard edition and state rules that apply to this site.</p>
+ <h2>Auditor remarks</h2>${edit?`<textarea id="rp-notes" data-in="rp-notes" placeholder="Add remarks for the client">${e(rep.notes)}</textarea>`:`<p>${e(rep.notes||'—').replace(/\n/g,'<br>')}</p>`}
+ <div class="sg"><div>Auditor signature and date</div><div>Client representative signature and date</div></div></div>`;
+}
+PAGES.reports=function(){
+ if(!state.clients.length)return `<div class="ph"><div><h1>Reports</h1></div></div>`+welcome();
+ if(!scope.client)return `<div class="ph"><div><h1>Audit reports</h1><p>Choose the client to audit.</p></div></div><div class="grid g3">${state.clients.map(c=>`<button class="card cc" data-act="rep-client" data-id="${c.id}"><div class="top2"><span class="av">${c.logo?`<img alt="" src="${esc(c.logo)}">`:esc(c.name[0])}</span><div><b>${esc(c.name)}</b><div class="ind">${esc(c.industry)}</div></div></div></button>`).join('')}</div>`;
+ const m=reportModel(),past=state.audits.filter(a=>a.clientId===m.c.id).sort((a,b)=>b.date.localeCompare(a.date));
+ return `<div class="ph"><div><h1>Audit report</h1><p>${esc(m.c.name)}${m.site?' · '+esc(m.site.name):''}. Change the filters above to audit a single site.</p></div><div class="actions"><button class="btn" data-act="rep-copy">Copy summary</button><button class="btn" data-act="rep-csv">Findings CSV</button><button class="btn" data-act="rep-html">Download report</button>${window.self===window.top?'<button class="btn" data-act="rep-print">Print or save as PDF</button>':''}<button class="btn primary" data-act="rep-save">Save audit snapshot</button></div></div>
+ <div class="paper">${reportHTML(m,true)}</div>
+ ${past.length?`<div class="card" style="margin-top:16px"><h3>Previous audits</h3><div class="tw" style="border:0"><table><thead><tr><th>Date</th><th>Site</th><th>Audited by</th><th class="n">Units</th><th class="n">Compliant</th><th class="n">Critical</th><th class="n">Major</th></tr></thead><tbody>${past.map(a=>`<tr><td>${fmt(a.date)}</td><td>${esc(a.site||'All sites')}</td><td>${esc(a.by||'—')}</td><td class="n">${a.total}</td><td class="n">${a.score}%</td><td class="n">${a.crit}</td><td class="n">${a.major}</td></tr>`).join('')}</tbody></table></div></div>`:''}`;
+};
+IN['rp-notes']=el=>{rep.notes=el.value;};
+function summaryText(m){return `${m.c.name}${m.site?' · '+m.site.name:''} — fire extinguisher audit, ${fmt(m.date)}\nExtinguishers: ${m.U.length}. Compliant: ${m.score}%. Findings: ${m.counts.crit} critical, ${m.counts.major} major, ${m.counts.minor} minor.\n\nActions:\n${m.R.map(r=>'- '+r).join('\n')}`;}
+ACT['rep-copy']=()=>copyText(summaryText(reportModel()),'Summary copied');
+ACT['rep-csv']=()=>{const m=reportModel();saveFile('findings-'+m.c.name.replace(/[^A-Za-z0-9]+/g,'-')+'-'+m.date+'.csv',toCSV([['Severity','Tag','Location','Finding']].concat(m.F.map(f=>[f.sev,f.tag,f.where,f.text]))),'text/csv');};
+function rpCss(){let out='';Array.from(document.styleSheets).forEach(s=>{try{Array.from(s.cssRules).forEach(r=>{if(r.selectorText&&/\.rp|\.paper/.test(r.selectorText))out+=r.cssText+'\n';});}catch(e){}});return out;}
+ACT['rep-html']=()=>{const m=reportModel(),doc=`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Audit report ${esc(m.c.name)}</title><style>body{font:15px/1.45 Arial,sans-serif;margin:24px;background:#fff;color:#14232a}${rpCss()}.paper{border:0;max-width:none;padding:0}table{border-collapse:collapse;width:100%}</style></head><body><div class="paper">${reportHTML(m,false)}</div></body></html>`;saveFile('audit-report-'+m.c.name.replace(/[^A-Za-z0-9]+/g,'-')+'-'+m.date+'.html',doc,'text/html');};
+ACT['rep-print']=()=>{try{window.print();}catch(e){toast('Printing is not available here','bad');}};
+ACT['rep-save']=()=>{const m=reportModel();state.audits.push({id:uid('r'),clientId:m.c.id,site:m.site?m.site.name:'',date:m.date,by:state.settings.inspector,total:m.U.length,score:m.score,crit:m.counts.crit,major:m.counts.major,notes:rep.notes});save();render();toast('Audit snapshot saved','ok');};
+
+/* ================= settings ================= */
+PAGES.settings=function(){
+ const S=state.settings,has=state.clients.length>0,dis=isAdmin()?'':' disabled';
+ const num=(id,l,v,h)=>`<div class="field"><label for="${id}">${l}</label><input id="${id}" type="number" min="1" value="${v}"${dis}>${h?`<small>${h}</small>`:''}</div>`;
+ return `<div class="ph"><div><h1>Settings</h1><p>Intervals, your details and backups.</p></div></div>
+ <div class="grid g2"><div class="card"><h3>Your details</h3><div class="grid"><div class="field"><label for="s-org">Company name on reports</label><input id="s-org"${dis} value="${esc(S.org)}" placeholder="Your fire safety company"></div><div class="field"><label for="s-insp">Inspector name</label><input id="s-insp" value="${esc(S.inspector)}" placeholder="Saved on every inspection"></div></div></div>
+  <div class="card"><h3>Default intervals</h3><div class="fgrid">${num('s-days','Inspection every (days)',S.inspectDays,'Used when a client has no own frequency')}${num('s-soon','Due soon window (days)',S.dueSoon)}${num('s-maint','Annual maintenance every (days)',S.maintDays)}${num('s-hs','Hydro test, most types (years)',S.hydroStd)}${num('s-hl','Hydro test, CO₂ and clean agent (years)',S.hydroLong)}</div><div class="actions" style="margin-top:14px"><button class="btn primary" data-act="set-save">Save settings</button></div></div></div>
+ <div class="card" style="margin-top:16px"><h3>Backup and restore</h3><p class="small muted" style="margin-bottom:10px">Data lives in this browser. Back it up regularly and before you clear browser data. ${S.lastBackup?'Last backup: '+fmtDT(S.lastBackup)+'.':'No backup taken yet.'}</p><div class="actions"><button class="btn" data-act="bk-save"${has?'':' disabled'}>Download backup</button><button class="btn" data-act="bk-copy"${has?'':' disabled'}>Copy backup text</button><button class="btn" data-act="bk-load">Restore from file</button><button class="btn" data-act="demo">Load sample data</button><button class="btn danger" data-act="wipe"${has?'':' disabled'}>Erase everything</button></div></div>
+ <details class="how" style="margin-top:16px"><summary>How compliance defaults are set</summary>
+  <p>Fire classes use the IS 15683 and IS 2190 names: A, B, C, D, E (electrical) and F (cooking oils, called K in the US).</p>
+  <ul><li>Inspection is monthly by default. Annual maintenance is yearly. Hydrostatic tests are every 3 years, and every 5 years for CO₂ and clean agent. These follow IS 2190:2010 as commonly summarised. BIS lists a 2024 revision, so check the clauses against the edition your authority applies.</li><li>The checklist adds mounting height (top not above 1.0 m) and travel distance of 15 m as audit points. Confirm them against the standard for your occupancy and hazard class.</li><li>Maharashtra requires a Form B certificate from a licensed agency every January and July. Other states have their own acts, so confirm the fire NOC and periodic certificate rules with the local fire service.</li><li>This tool records and reports. A qualified fire engineer or licensed agency should sign off any certificate you submit to an authority.</li></ul>
+  <p>References: <a href="https://law.resource.org/pub/in/bis/S03/is.2190.2010.pdf" target="_blank" rel="noopener">IS 2190:2010 text</a> · <a href="https://mahafireservice.gov.in/circular/Guidelines to issue Form B.pdf" target="_blank" rel="noopener">Maharashtra Form B guidelines</a></p></details>`;
+};
+ACT['set-save']=()=>{const S=state.settings,n=(id,d)=>Math.max(1,Number($('#'+id).value)||d);S.inspector=$('#s-insp').value.trim();try{localStorage.setItem('agnitrack.inspector',S.inspector);}catch(e){}if(!isAdmin()){render();toast('Your name was saved','ok');return;}S.org=$('#s-org').value.trim();S.inspectDays=n('s-days',30);S.dueSoon=n('s-soon',7);S.maintDays=n('s-maint',365);S.hydroStd=n('s-hs',3);S.hydroLong=n('s-hl',5);save();render();toast('Settings saved','ok');};
+ACT['bk-save']=async()=>{const ok=await saveFile('agnitrack-backup-'+today()+'.json',JSON.stringify(state),'application/json');if(ok){state.settings.lastBackup=new Date().toISOString();save();render();}};
+ACT['bk-copy']=async()=>{const ok=await copyText(JSON.stringify(state),'Backup copied. Paste it into a file to keep it.');if(ok){state.settings.lastBackup=new Date().toISOString();save();render();}};
+ACT['bk-load']=()=>pickFile('.json,application/json',f=>{const fr=new FileReader();fr.onload=()=>{try{const o=JSON.parse(fr.result);if(!o||!Array.isArray(o.units)||!Array.isArray(o.clients))throw new Error('This is not an AgniTrack backup');
+ confirmBox((CLOUD?'Restoring replaces the shared data for everyone on the team with the backup (':'Restoring replaces everything now in this browser with the backup (')+plural(o.units.length,'extinguisher')+').','Restore',()=>{state=Object.assign(blank(),o);state.settings=Object.assign(blank().settings,o.settings||{});save();scope.client='';scope.site='';go('dashboard');toast('Backup restored','ok');},true);}catch(err){toast(err.message,'bad');}};fr.readAsText(f);});
+ACT.wipe=()=>confirmBox(CLOUD?'Erase every client, extinguisher and inspection for the whole team? Take a backup first.':'Erase every client, extinguisher and inspection in this browser? Take a backup first if you may need them.','Erase everything',()=>{state=blank();scope.client='';scope.site='';save();go('dashboard');toast('All data erased');},true);
+
+POST.map=()=>{const s=X.site[mapSel.siteId];if(s&&typeof ensurePlan==='function')ensurePlan(s.id+'|'+mapSel.floor);};
+
+/* ================= cloud sync (Supabase) ================= */
+let sb=null,ORG=null,syncing=false,syncErr='',pendingSync=false,syncT=null,refreshT=null;
+const synced=new Map(),planTried={};
+const LAZY=['photo','plan'];
+const writable=kind=>isAdmin()||['inspection','photo','unit'].includes(kind);
+function syncLabel(){return !CLOUD?'':syncErr?'Not saved, retrying':(pendingSync||syncing)?'Saving…':'Saved';}
+function updateSyncBadge(){['sync','sync2'].forEach(id=>{const el=document.getElementById(id);if(el){el.textContent=syncLabel();el.style.color=syncErr?'var(--bad)':'';}});}
+function canon(v){if(v===null||typeof v!=='object')return JSON.stringify(v);if(Array.isArray(v))return '['+v.map(canon).join(',')+']';return '{'+Object.keys(v).sort().filter(k=>v[k]!==undefined).map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}';}
+function buildRows(s){
+ const r=new Map(),add=(kind,id,data)=>r.set(kind+'|'+id,{kind,id:String(id),data});
+ s.clients.forEach(x=>add('client',x.id,x));s.sites.forEach(x=>add('site',x.id,x));s.contracts.forEach(x=>add('contract',x.id,x));
+ s.units.forEach(x=>add('unit',x.id,x));s.audits.forEach(x=>add('audit',x.id,x));
+ s.inspections.forEach(i=>{const d=Object.assign({},i);const ph=d.photo;delete d.photo;d.hasPhoto=!!(ph||i.hasPhoto);add('inspection',i.id,d);if(ph)add('photo',i.id,{img:ph});});
+ Object.keys(s.plans||{}).forEach(k=>add('plan',k,s.plans[k]));
+ const st=Object.assign({},s.settings);delete st.inspector;delete st.lastBackup;add('settings','main',{settings:st,seq:s.seq});
+ return r;
+}
+function sigOf(rows){const m=new Map();rows.forEach((row,k)=>m.set(k,canon(row.data)));return m;}
+function cloudQueue(){pendingSync=true;clearTimeout(syncT);syncT=setTimeout(cloudFlush,700);updateSyncBadge();}
+async function cloudFlush(){
+ if(!sb||!ORG)return;
+ if(syncing){cloudQueue();return;}
+ syncing=true;pendingSync=false;updateSyncBadge();
+ try{
+  const cur=buildRows(state),ins=[],upd=[],del=[];
+  cur.forEach((row,k)=>{if(!writable(row.kind))return;const s=canon(row.data),old=synced.get(k);if(old===undefined)ins.push({k,row,s});else if(old!==s)upd.push({k,row,s});});
+  synced.forEach((_,k)=>{if(!cur.has(k)&&isAdmin())del.push(k);});
+  for(let i=0;i<ins.length;i+=50){const ch=ins.slice(i,i+50);const {error}=await sb.from('records').insert(ch.map(u=>({org_id:ORG,kind:u.row.kind,id:u.row.id,data:u.row.data})));if(error)throw error;ch.forEach(u=>synced.set(u.k,u.s));}
+  for(const u of upd){const {error}=await sb.from('records').update({data:u.row.data,updated_at:new Date().toISOString()}).eq('org_id',ORG).eq('kind',u.row.kind).eq('id',u.row.id);if(error)throw error;synced.set(u.k,u.s);}
+  const by={};
+  del.forEach(k=>{const p=k.indexOf('|'),kind=k.slice(0,p),id=k.slice(p+1);(by[kind]=by[kind]||[]).push(id);if(kind==='inspection')(by.photo=by.photo||[]).push(id);});
+  for(const kind of Object.keys(by)){for(let i=0;i<by[kind].length;i+=50){const {error}=await sb.from('records').delete().eq('org_id',ORG).eq('kind',kind).in('id',by[kind].slice(i,i+50));if(error)throw error;}}
+  del.forEach(k=>{synced.delete(k);if(k.startsWith('inspection|'))synced.delete('photo|'+k.slice(11));});
+  syncErr='';
+ }catch(e){console.error('sync failed',e);syncErr=(e&&e.message)||'error';pendingSync=true;clearTimeout(syncT);syncT=setTimeout(cloudFlush,8000);}
+ finally{syncing=false;if(pendingSync&&!syncErr)cloudQueue();updateSyncBadge();}
+}
+async function pullAll(){
+ const rows=[];let from=0;
+ for(;;){const {data,error}=await sb.from('records').select('kind,id,data').not('kind','in','(photo,plan)').order('kind').order('id').range(from,from+999);if(error)throw error;rows.push(...data);if(data.length<1000)break;from+=1000;}
+ return rows;
+}
+function localInspector(){try{return localStorage.getItem('agnitrack.inspector')||'';}catch(e){return '';}}
+function applyRows(rows){
+ const s=blank();
+ rows.forEach(r=>{const d=r.data;switch(r.kind){case 'client':s.clients.push(d);break;case 'site':s.sites.push(d);break;case 'contract':s.contracts.push(d);break;case 'unit':s.units.push(d);break;case 'inspection':s.inspections.push(d);break;case 'audit':s.audits.push(d);break;case 'settings':Object.assign(s.settings,d.settings||{});if(d.seq)s.seq=d.seq;break;}});
+ s.plans=Object.assign({},state.plans||{});
+ s.settings.inspector=localInspector()||(ME.email||'').split('@')[0];
+ s.settings.lastBackup=(state.settings&&state.settings.lastBackup)||'';
+ s.seq=s.seq||{unit:0};
+ s.seq.unit=Math.max(s.seq.unit||0,...s.units.map(u=>+((String(u.tag).match(/\d+$/)||[0])[0])));
+ return s;
+}
+function setSynced(rows){const m=new Map();rows.forEach(r=>m.set(r.kind+'|'+r.id,canon(r.data)));synced.forEach((v,k)=>{if(LAZY.some(l=>k.startsWith(l+'|'))&&!m.has(k))m.set(k,v);});synced.clear();m.forEach((v,k)=>synced.set(k,v));}
+function showLogin(msg){
+ state=blank();ORG=null;clearInterval(refreshT);
+ $('#app').innerHTML=`<div class="login"><form id="lf" class="card"><div class="brand"><span class="logo">${FLAME}</span><div><b>AgniTrack</b><small>Fire extinguisher audits</small></div></div><h2>Sign in</h2>${msg?`<div class="banner" style="margin:0" role="alert">${esc(msg)}</div>`:''}<div class="field"><label for="le">Email</label><input id="le" type="email" autocomplete="username" required></div><div class="field"><label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password" required></div><button class="btn primary big" type="submit">Sign in</button><p class="small muted">Your admin creates accounts.</p></form></div>`;
+ $('#lf').addEventListener('submit',async e=>{e.preventDefault();const btn=$('#lf button');btn.disabled=true;
+  const {data,error}=await sb.auth.signInWithPassword({email:$('#le').value.trim(),password:$('#lp').value});
+  if(error){btn.disabled=false;toast(error.message,'bad');return;}
+  await cloudStart(data.session);});
+}
+async function cloudStart(session){
+ $('#app').innerHTML='<div class="login"><p class="muted">Loading your data…</p></div>';
+ try{
+  const {data:prof,error}=await sb.from('profiles').select('role,org_id,email').eq('id',session.user.id).maybeSingle();
+  if(error)throw error;
+  if(!prof){$('#app').innerHTML='<div class="login"><div class="card"><h2>Account not set up</h2><p class="muted" style="margin:8px 0 14px">This login has no team profile yet. Ask your admin to run the setup SQL, or sign in with another account.</p><button class="btn" data-act="signout">Sign out</button></div></div>';return;}
+  ORG=prof.org_id;ME={role:prof.role,email:prof.email||session.user.email};
+  document.body.classList.toggle('insp',ME.role!=='admin');
+  const rows=await pullAll();state=blank();state=applyRows(rows);setSynced(rows);
+ }catch(e){console.error(e);showLogin('Could not load data: '+(e.message||e));return;}
+ render();
+ clearInterval(refreshT);refreshT=setInterval(cloudRefresh,45000);
+}
+async function cloudRefresh(){
+ if(!ORG||document.hidden||pendingSync||syncing||syncErr||document.querySelector('.ovl')||view.name==='inspectForm')return;
+ try{
+  const rows=await pullAll(),cand=applyRows(rows),a=sigOf(buildRows(cand)),b=sigOf(buildRows(state));
+  const strip=m=>{const o=new Map();m.forEach((v,k)=>{if(!LAZY.some(l=>k.startsWith(l+'|')))o.set(k,v);});return o;};
+  const A=strip(a),B=strip(b);let same=A.size===B.size;if(same)A.forEach((v,k)=>{if(B.get(k)!==v)same=false;});
+  if(pendingSync||syncing)return;
+  Object.keys(planTried).forEach(k=>{if(!state.plans[k])delete planTried[k];});
+  if(!same){state=cand;setSynced(rows);render();}else if(view.name==='map'&&POST.map)POST.map();
+ }catch(e){console.error('refresh failed',e);}
+}
+async function ensurePlan(key){
+ if(!CLOUD||!ORG||state.plans[key]||planTried[key])return;planTried[key]=1;
+ try{const {data,error}=await sb.from('records').select('data').eq('org_id',ORG).eq('kind','plan').eq('id',key).maybeSingle();if(error)throw error;
+  if(data&&data.data){state.plans[key]=data.data;synced.set('plan|'+key,canon(data.data));if(view.name==='map')render();}}catch(e){console.error(e);}
+}
+async function lazyPhoto(h){
+ try{const {data,error}=await sb.from('records').select('data').eq('org_id',ORG).eq('kind','photo').eq('id',h.id).maybeSingle();
+  const slot=document.getElementById('ph-slot');if(!slot)return;
+  if(error||!data||!data.data){slot.textContent='Photo not available';return;}
+  h.photo=data.data.img;synced.set('photo|'+h.id,canon(data.data));slot.outerHTML=`<img alt="Inspection photo" src="${h.photo}" style="max-width:100%;border-radius:10px;margin-top:12px">`;}catch(e){}
+}
+ACT.signout=async()=>{try{await cloudFlush();}catch(e){}try{await sb.auth.signOut();}catch(e){}showLogin();};
+window.addEventListener('beforeunload',e=>{if(CLOUD&&(pendingSync||syncing)){e.preventDefault();e.returnValue='';}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudRefresh();});
+
+/* ================= boot ================= */
+(function(){const h=(location.hash||'').slice(1);if(TOP.includes(h))view={name:h,params:{}};})();
+window.addEventListener('load',initCaps);
+if(!CLOUD){load();render();}
+else{
+ state=blank();
+ const st=document.createElement('style');st.textContent=Array.from(ADMIN_ACTS).map(a=>'body.insp [data-act="'+a+'"]').join(',')+'{display:none!important}';document.head.appendChild(st);
+ if(!window.supabase||!window.supabase.createClient){$('#app').innerHTML='<div class="login"><div class="card"><h2>Cannot load</h2><p class="muted">The Supabase library did not load. Check your internet connection and reload.</p></div></div>';}
+ else{
+  sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey);
+  sb.auth.onAuthStateChange(evt=>{if(evt==='SIGNED_OUT')showLogin();});
+  sb.auth.getSession().then(r=>{const s=r&&r.data&&r.data.session;if(s)cloudStart(s);else showLogin();}).catch(()=>showLogin('Could not reach Supabase. Check config.js.'));
+ }
+}
+
+</script>
+</body>
+</html>
